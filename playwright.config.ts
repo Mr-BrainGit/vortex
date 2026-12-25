@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  // Sur GitHub, chaque échec est annoté avec le nom du test et sa cause.
+  reporter: process.env['CI'] ? [['list'], ['github']] : 'list',
   use: {
     baseURL: 'http://localhost:14200',
     viewport: { width: 1280, height: 820 },
