@@ -1,0 +1,8 @@
+dist
+node_modules
+src-tauri/target
+src-tauri/gen
+src/app/core/ipc/bindings
+package-lock.json
+test-results
+playwright-report

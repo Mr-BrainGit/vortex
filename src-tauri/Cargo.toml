@@ -1,0 +1,76 @@
+[package]
+name = "vortex"
+version = "0.1.0"
+description = "Connexions, terminaux et fichiers distants dans une seule application"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[lib]
+name = "vortex_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = ["macos-private-api"] }
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-window-state = "2.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "macros"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ts-rs = "12"
+uuid = { version = "1.30", features = ["v7"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+russh = { version = "0.67", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "cipher-aes-cbc", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros", "fs", "io-util"] }
+zeroize = "1"
+encoding_rs = "0.8"
+hmac = "0.13"
+sha1 = "0.11"
+data-encoding = "2"
+aes-gcm = { version = "0.11", features = ["zeroize"] }
+argon2 = { version = "0.6", features = ["zeroize"] }
+hkdf = "0.13"
+sha2 = "0.11"
+getrandom = "0.4"
+bip39 = { version = "2", default-features = false, features = ["french"] }
+arboard = { version = "3.7", default-features = false }
+russh-sftp = "4"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+unicode-normalization = "0.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "objc2-core-foundation"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.61", features = ["UI_ViewManagement"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+# Sans optimisation, dériver une clé prendrait plusieurs secondes en développement et dans les tests.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
