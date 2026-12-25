@@ -2,10 +2,9 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { Sessions } from './core/sessions/sessions';
 
-const upcoming = (path: string, sectionId: string, text: string) => ({
+const toolbox = (path: string) => ({
   path,
-  data: { sectionId, text },
-  loadComponent: () => import('./features/upcoming/upcoming.page').then((m) => m.UpcomingPage),
+  loadComponent: () => import('./features/toolbox/toolbox.page').then((m) => m.ToolboxPage),
 });
 
 const connections = (path: string, kind: string) => ({
@@ -33,12 +32,16 @@ export const routes: Routes = [
     path: 'fichiers',
     loadComponent: () => import('./features/files/files.page').then((m) => m.FilesPage),
   },
-  upcoming('cles-ssh', 'ssh-keys', 'Vous pourrez y générer et gérer vos clés SSH.'),
+  {
+    path: 'cles-ssh',
+    loadComponent: () => import('./features/ssh-keys/ssh-keys.page').then((m) => m.SshKeysPage),
+  },
   {
     path: 'secrets',
     loadComponent: () => import('./features/secrets/secrets.page').then((m) => m.SecretsPage),
   },
-  upcoming('outils', 'toolbox', 'Vous y trouverez les outils réseau, sécurité et données.'),
+  toolbox('outils'),
+  toolbox('outils/:tool'),
   {
     path: 'historique',
     loadComponent: () => import('./features/history/history.page').then((m) => m.HistoryPage),

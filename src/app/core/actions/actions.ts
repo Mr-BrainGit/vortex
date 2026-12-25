@@ -30,6 +30,7 @@ import { DesktopWindow } from '../window/desktop-window';
 import { LibraryActions } from './library-actions';
 import type { Side } from '../sessions/layout';
 import { ALL_SECTIONS } from './sections';
+import { TOOLS, toolPath } from './tools';
 
 export interface Action {
   readonly id: string;
@@ -147,6 +148,14 @@ export class Actions {
       run: () => this.sidebar.toggle(),
     },
   ]);
+
+  /** Les outils un par un. La palette ne les propose qu'une fois la recherche commencée. */
+  readonly tools: readonly Action[] = TOOLS.map(({ id, label, icon }) => ({
+    id: `tool-${id}`,
+    label,
+    icon,
+    run: () => void this.router.navigateByUrl(toolPath(id)),
+  }));
 
   keys(id: string): string | undefined {
     return (this.store.isMac() ? MAC_KEYS : OTHER_KEYS)[id];

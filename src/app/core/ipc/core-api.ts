@@ -5,17 +5,30 @@ import { AppFailure } from '../errors/app-failure';
 import type { Answer } from './bindings/Answer';
 import type { AppBootstrap } from './bindings/AppBootstrap';
 import type { AppSettings } from './bindings/AppSettings';
-import type { DashboardSummary } from './bindings/DashboardSummary';
 import type { ConnectionDraft } from './bindings/ConnectionDraft';
+import type { DashboardSummary } from './bindings/DashboardSummary';
+import type { DnsAnswer } from './bindings/DnsAnswer';
+import type { DnsKind } from './bindings/DnsKind';
+import type { Document } from './bindings/Document';
 import type { FolderContents } from './bindings/FolderContents';
 import type { FolderDraft } from './bindings/FolderDraft';
 import type { FolderListing } from './bindings/FolderListing';
+import type { HttpRequest } from './bindings/HttpRequest';
+import type { HttpResponse } from './bindings/HttpResponse';
 import type { ImportPreview } from './bindings/ImportPreview';
+import type { KeyKind } from './bindings/KeyKind';
+import type { KeyRing } from './bindings/KeyRing';
 import type { Library } from './bindings/Library';
 import type { LocalPlace } from './bindings/LocalPlace';
+import type { Metrics } from './bindings/Metrics';
+import type { MonitorCommands } from './bindings/MonitorCommands';
 import type { ProbeOutcome } from './bindings/ProbeOutcome';
 import type { Recipe } from './bindings/Recipe';
+import type { RouteProbe } from './bindings/RouteProbe';
+import type { RouteReport } from './bindings/RouteReport';
 import type { SavedTab } from './bindings/SavedTab';
+import type { ScanProgress } from './bindings/ScanProgress';
+import type { ScanReport } from './bindings/ScanReport';
 import type { SecretContent } from './bindings/SecretContent';
 import type { SecretDraft } from './bindings/SecretDraft';
 import type { SecretEntry } from './bindings/SecretEntry';
@@ -23,13 +36,16 @@ import type { SecretField } from './bindings/SecretField';
 import type { SessionEvent } from './bindings/SessionEvent';
 import type { SessionRecord } from './bindings/SessionRecord';
 import type { SettingsPatch } from './bindings/SettingsPatch';
+import type { TcpReport } from './bindings/TcpReport';
 import type { TerminalSize } from './bindings/TerminalSize';
 import type { TextFile } from './bindings/TextFile';
 import type { TextVersion } from './bindings/TextVersion';
+import type { TlsReport } from './bindings/TlsReport';
 import type { TransferOrder } from './bindings/TransferOrder';
 import type { TransferStart } from './bindings/TransferStart';
 import type { TransferState } from './bindings/TransferState';
 import type { VaultStatus } from './bindings/VaultStatus';
+import type { WhoisAnswer } from './bindings/WhoisAnswer';
 import type { Workspace } from './bindings/Workspace';
 
 /** Un événement, ou la sortie brute du terminal. */
@@ -362,6 +378,110 @@ export class CoreApi {
 
   forgetTransfers(ids: readonly string[]): Promise<void> {
     return this.call('transfers_forget', { ids });
+  }
+
+  /** Commandes de lecture lancées par la supervision, pour chaque système. */
+  monitorCommands(): Promise<MonitorCommands[]> {
+    return this.call('monitor_commands');
+  }
+
+  /** Mesure un serveur. À n'appeler que si l'utilisateur a activé la supervision. */
+  measure(session: string): Promise<Metrics> {
+    return this.call('session_measure', { id: session });
+  }
+
+  /** Arrête un outil. Sa promesse rend alors `null`. */
+  stopTool(run: string): Promise<void> {
+    return this.call('tool_stop', { run });
+  }
+
+  /** Sans `text`, rien n'est envoyé au service. */
+  testTcp(run: string, host: string, port: number, text: string | null): Promise<TcpReport | null> {
+    return this.call('tcp_test', { run, host, port, text });
+  }
+
+  /** Ping ou traceroute du système, ligne par ligne. */
+  traceRoute(
+    run: string,
+    host: string,
+    probe: RouteProbe,
+    line: (text: string) => void,
+  ): Promise<RouteReport | null> {
+    return this.call('route_probe', { run, host, probe, channel: new Channel<string>(line) });
+  }
+
+  /** Sans `server`, ceux du système. */
+  lookupDns(
+    run: string,
+    name: string,
+    kind: DnsKind,
+    server: string | null,
+  ): Promise<DnsAnswer | null> {
+    return this.call('dns_lookup', { run, name, kind, server });
+  }
+
+  lookupWhois(run: string, name: string): Promise<WhoisAnswer[] | null> {
+    return this.call('whois_lookup', { run, name });
+  }
+
+  /** `authorized` : l'utilisateur vient de confirmer qu'il en a le droit. Le cœur le vérifie. */
+  scanPorts(
+    run: string,
+    host: string,
+    ports: string,
+    authorized: boolean,
+    progress: (step: ScanProgress) => void,
+  ): Promise<ScanReport | null> {
+    const channel = new Channel<ScanProgress>(progress);
+    return this.call('port_scan', { run, host, ports, authorized, channel });
+  }
+
+  inspectTls(run: string, host: string, port: number): Promise<TlsReport | null> {
+    return this.call('tls_inspect', { run, host, port });
+  }
+
+  sendHttp(run: string, request: HttpRequest): Promise<HttpResponse | null> {
+    return this.call('http_send', { run, request });
+  }
+
+  /** Sélecteur du système. `null` s'il est annulé. */
+  openDocument(): Promise<Document | null> {
+    return this.call('document_open');
+  }
+
+  /** Sans `path`, l'emplacement est demandé. Rend le chemin, ou `null` si ce choix est annulé. */
+  saveDocument(
+    path: string | null,
+    name: string,
+    text: string,
+    crlf: boolean,
+  ): Promise<string | null> {
+    return this.call('document_save', { path, name, text, crlf });
+  }
+
+  /** Clés du coffre et de `~/.ssh`. Aucune clé privée. */
+  sshKeys(): Promise<KeyRing> {
+    return this.call('ssh_keys_get');
+  }
+
+  /** Crée une clé dans le coffre et rend l'identifiant de son secret. */
+  generateSshKey(name: string, kind: KeyKind, passphrase: string | null): Promise<string> {
+    return this.call('ssh_key_generate', { name, kind, passphrase });
+  }
+
+  /** `file` : clé de `~/.ssh`. Sans lui, le sélecteur du système s'ouvre. `null` s'il est annulé. */
+  importSshKey(file: string | null, passphrase: string | null): Promise<string | null> {
+    return this.call('ssh_key_import', { file, passphrase });
+  }
+
+  /** `false` si l'enregistrement est annulé. */
+  exportSshKey(id: string, passphrase: string | null): Promise<boolean> {
+    return this.call('ssh_key_export', { id, passphrase });
+  }
+
+  /** Autorise une clé sur un serveur connecté. `false` si elle l'était déjà. */
+  installSshKey(session: string, publicKey: string, comment: string): Promise<boolean> {
+    return this.call('ssh_key_install', { session, publicKey, comment });
   }
 
   onTransferChanged(handler: (state: TransferState) => void): Promise<UnlistenFn> {

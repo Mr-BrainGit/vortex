@@ -9,6 +9,10 @@ import { TextEditor } from '../features/files/text-editor';
 import { BroadcastSheet } from '../features/terminal/broadcast-sheet';
 import { OpenServersSheet } from '../features/terminal/open-servers-sheet';
 import { GeneratorSheet } from '../features/secrets/generator-sheet';
+import { KeyExportSheet } from '../features/ssh-keys/key-export-sheet';
+import { KeyImportSheet } from '../features/ssh-keys/key-import-sheet';
+import { KeyInstallSheet } from '../features/ssh-keys/key-install-sheet';
+import { KeySheet } from '../features/ssh-keys/key-sheet';
 import { SecretEditor } from '../features/secrets/secret-editor';
 import { VaultSheet } from '../features/secrets/vault-sheet';
 import { WorkspacesSheet } from '../features/terminal/workspaces-sheet';
@@ -24,6 +28,10 @@ import { FolderEditor } from '../features/folders/folder-editor';
     FolderEditor,
     GeneratorSheet,
     ImportSheet,
+    KeyExportSheet,
+    KeyImportSheet,
+    KeyInstallSheet,
+    KeySheet,
     ModeSheet,
     NameSheet,
     OpenServersSheet,
@@ -85,6 +93,38 @@ import { FolderEditor } from '../features/folders/folder-editor';
         @case ('generator') {
           @defer (on immediate) {
             <app-generator-sheet (closed)="editors.close()" />
+          }
+        }
+        @case ('ssh-key') {
+          @defer (on immediate) {
+            <app-key-sheet (closed)="editors.close()" />
+          }
+        }
+        @case ('ssh-key-import') {
+          @defer (on immediate) {
+            <app-key-import-sheet
+              [file]="editor.file"
+              [encrypted]="editor.encrypted"
+              (closed)="editors.close()"
+            />
+          }
+        }
+        @case ('ssh-key-export') {
+          @defer (on immediate) {
+            <app-key-export-sheet
+              [id]="editor.id"
+              [name]="editor.name"
+              (closed)="editors.close()"
+            />
+          }
+        }
+        @case ('ssh-key-install') {
+          @defer (on immediate) {
+            <app-key-install-sheet
+              [name]="editor.name"
+              [publicKey]="editor.publicKey"
+              (closed)="editors.close()"
+            />
           }
         }
         @case ('file-name') {

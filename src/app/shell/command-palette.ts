@@ -38,7 +38,7 @@ const MAX_SERVERS = 50;
     >
       <label class="flex h-13 items-center gap-3 border-b border-line px-4">
         <svg lucideSearch [size]="18" class="shrink-0 text-muted"></svg>
-        <span class="sr-only">Rechercher un serveur, un écran ou une action</span>
+        <span class="sr-only">Rechercher un serveur, un outil ou une action</span>
         <input
           #field
           role="combobox"
@@ -47,7 +47,7 @@ const MAX_SERVERS = 50;
           aria-autocomplete="list"
           autocomplete="off"
           spellcheck="false"
-          placeholder="Rechercher un serveur, un écran ou une action"
+          placeholder="Rechercher un serveur, un outil ou une action"
           class="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-muted"
           [attr.aria-activedescendant]="
             results().length ? 'palette-' + results()[index()].id : null
@@ -116,7 +116,8 @@ export class CommandPalette {
             ? this.libraryActions.connect([connection.id])
             : this.libraryActions.reveal(connection.id),
       }));
-    return [...servers, ...actions];
+    const tools = this.actions.tools.filter((tool) => matches(tool.label, query));
+    return [...servers, ...actions, ...tools];
   });
   protected readonly index = linkedSignal({ source: this.results, computation: () => 0 });
 

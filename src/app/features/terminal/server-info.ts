@@ -4,6 +4,7 @@ import type { Pane } from '../../core/sessions/sessions';
 import { LibraryActions } from '../../core/actions/library-actions';
 import { serverClass, serverIcon } from '../../shared/look';
 import { Button } from '../../shared/ui/button';
+import { ServerMonitor } from './server-monitor';
 
 function duration(since: number): string {
   const minutes = Math.floor((Date.now() - since) / 60_000);
@@ -15,7 +16,7 @@ function duration(since: number): string {
 /** Détails du serveur, affichés à la demande. Seules des valeurs réellement connues y figurent. */
 @Component({
   selector: 'app-server-info',
-  imports: [Button, LucideDynamicIcon],
+  imports: [Button, LucideDynamicIcon, ServerMonitor],
   host: {
     role: 'dialog',
     'aria-label': 'Informations sur le serveur',
@@ -45,6 +46,7 @@ function duration(since: number): string {
         </div>
       }
     </dl>
+    <app-server-monitor [pane]="pane()" />
     <div class="flex justify-end gap-2">
       <button appButton type="button" (click)="actions.editConnection(shown.connection.id)">
         Modifier…

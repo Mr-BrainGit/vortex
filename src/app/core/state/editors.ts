@@ -15,6 +15,11 @@ export type Editor =
   | { readonly kind: 'workspaces' }
   | { readonly kind: 'secret'; readonly id: string | null }
   | { readonly kind: 'generator' }
+  | { readonly kind: 'ssh-key' }
+  /** `file` : clé de `~/.ssh`. Sans lui, le système demande quel fichier importer. */
+  | { readonly kind: 'ssh-key-import'; readonly file: string | null; readonly encrypted: boolean }
+  | { readonly kind: 'ssh-key-export'; readonly id: string; readonly name: string }
+  | { readonly kind: 'ssh-key-install'; readonly name: string; readonly publicKey: string }
   | { readonly kind: 'vault'; readonly task: VaultTask }
   | {
       readonly kind: 'file-name';

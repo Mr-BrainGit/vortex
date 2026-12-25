@@ -1,0 +1,128 @@
+<app-page heading="Clés SSH" subtitle="Dans votre coffre et sur cet ordinateur">
+  <div pageActions class="flex items-center gap-2">
+    <button
+      appButton
+      type="button"
+      aria-label="Importer une clé"
+      title="Importer une clé depuis un fichier"
+      (click)="editors.open({ kind: 'ssh-key-import', file: null, encrypted: true })"
+    >
+      <svg lucideDownload [size]="16"></svg>
+    </button>
+    <button
+      appButton
+      type="button"
+      aria-label="Nouvelle clé"
+      title="Nouvelle clé"
+      (click)="editors.open({ kind: 'ssh-key' })"
+    >
+      <svg lucidePlus [size]="16"></svg>
+    </button>
+  </div>
+  @if (failure(); as failure) {
+    <app-failure [failure]="failure" (retry)="load()" />
+  } @else if (ring(); as ring) {
+    <div class="flex flex-col gap-6 p-5">
+      <section aria-labelledby="vault-keys">
+        <h2 id="vault-keys" class="form-title">Dans le coffre</h2>
+        @if (kept().length) {
+          <ul class="form-group m-0 list-none">
+            @for (item of kept(); track item.entry.id) {
+              <li
+                class="form-row gap-2!"
+                (contextmenu)="$event.stopPropagation(); keptMenu($event, item.entry)"
+              >
+                <app-key-row
+                  [name]="item.entry.name"
+                  [info]="item.info"
+                  [notes]="keptNotes(item.entry, item.info)"
+                />
+                <button
+                  appButton
+                  type="button"
+                  title="Copier la clé publique"
+                  [attr.aria-label]="'Copier la clé publique de ' + item.entry.name"
+                  [disabled]="!item.entry.publicKey"
+                  (click)="copy(item.entry.publicKey)"
+                >
+                  <svg lucideCopy [size]="15"></svg>
+                </button>
+                <button
+                  appButton
+                  type="button"
+                  title="Autres actions"
+                  [attr.aria-label]="'Actions pour ' + item.entry.name"
+                  (click)="keptMenu($event, item.entry)"
+                >
+                  <svg lucideEllipsis [size]="15"></svg>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-empty-state
+            class="rounded-panel border border-line"
+            [icon]="icon"
+            heading="Aucune clé dans le coffre"
+            text="Une clé du coffre est chiffrée, et Vortex s’en sert pour vos connexions sans créer de fichier."
+          >
+            <button
+              appButton
+              kind="primary"
+              type="button"
+              class="mt-3"
+              (click)="editors.open({ kind: 'ssh-key' })"
+            >
+              Créer une clé
+            </button>
+          </app-empty-state>
+        }
+      </section>
+      <section aria-labelledby="local-keys">
+        <h2 id="local-keys" class="form-title">Sur cet ordinateur</h2>
+        @if (ring.local.length) {
+          <ul class="form-group m-0 list-none">
+            @for (key of ring.local; track key.file) {
+              <li
+                class="form-row gap-2!"
+                (contextmenu)="$event.stopPropagation(); localMenu($event, key)"
+              >
+                <app-key-row
+                  [name]="key.file"
+                  [info]="key.info"
+                  [notes]="localNotes(key)"
+                  [exposed]="key.exposed"
+                />
+                <button
+                  appButton
+                  type="button"
+                  title="Copier la clé publique"
+                  [attr.aria-label]="'Copier la clé publique de ' + key.file"
+                  [disabled]="!key.publicKey"
+                  (click)="copy(key.publicKey)"
+                >
+                  <svg lucideCopy [size]="15"></svg>
+                </button>
+                <button
+                  appButton
+                  type="button"
+                  title="Autres actions"
+                  [attr.aria-label]="'Actions pour ' + key.file"
+                  (click)="localMenu($event, key)"
+                >
+                  <svg lucideEllipsis [size]="15"></svg>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-muted">Aucune clé dans ce dossier.</p>
+        }
+        <p class="form-hint">
+          Lues dans <span class="selectable font-mono">{{ ring.folder }}</span>. Vortex ne modifie
+          jamais ces fichiers.
+        </p>
+      </section>
+    </div>
+  }
+</app-page>

@@ -38,6 +38,10 @@ export interface FakeCore {
   answer?: string;
   /** Commandes qui échouent, avec leur erreur. */
   failures?: Record<string, AppError>;
+  /** Réponses des commandes sans comportement propre, comme celles des outils. */
+  results?: Record<string, unknown>;
+  /** Messages envoyés dans le canal d'une commande avant sa réponse. */
+  streams?: Record<string, unknown[]>;
   bootstrapError?: AppError;
 }
 
@@ -285,7 +289,9 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
           invoke: async (name: string, args: object) => {
             calls.push({ name, args });
             if (core.failures?.[name]) throw core.failures[name];
-            return commands[name]?.(args) ?? null;
+            const { channel } = args as { channel?: { onmessage: (message: unknown) => void } };
+            core.streams?.[name]?.forEach((message) => channel?.onmessage(message));
+            return core.results?.[name] ?? commands[name]?.(args) ?? null;
           },
         },
       });

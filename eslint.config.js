@@ -13,8 +13,9 @@ const FEATURES = [
   'history',
   'secrets',
   'settings',
+  'ssh-keys',
   'terminal',
-  'upcoming',
+  'toolbox',
 ];
 
 const forbid = (files, patterns) => ({

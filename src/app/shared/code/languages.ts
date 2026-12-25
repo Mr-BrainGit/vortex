@@ -1,4 +1,5 @@
 import { StreamLanguage, type StreamParser } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 
 type Load = () => Promise<StreamParser<unknown>>;
 // Chaque langage n'est chargé que pour un fichier qui en a besoin.
@@ -54,5 +55,9 @@ export function languageLoader(path: string, text: string): Load | null {
 
 export async function language(path: string, text: string) {
   const load = languageLoader(path, text.slice(0, 10_000));
-  return load ? StreamLanguage.define(await load()) : [];
+  if (!load) return [];
+  const mode = await load();
+  // Nom que CodeMirror ne traduit pas de lui-même, donné aux clés de JSON.
+  const tokenTable = { property: tags.propertyName, ...mode.tokenTable };
+  return StreamLanguage.define({ ...mode, tokenTable });
 }

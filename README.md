@@ -2,12 +2,12 @@
 
 Client SSH de bureau pour macOS, Windows et Linux. Tauri 2 et Rust pour le cœur, Angular 22 pour l'interface.
 
-État : phase 6 (fichiers). On ouvre de vraies sessions SSH, en onglets et en panneaux, avec vérification des clés
-d'hôte, bastions, reconnexion, envoi groupé et espaces de travail. Les mots de passe et les clés se gardent dans un
-coffre chiffré, qui sert à la connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur s'ouvrent dans un
-onglet, par la connexion du terminal : échanges dans les deux sens, dépôt depuis le Finder, édition, droits.
-Pas encore là : supervision (phase 7), déverrouillage biométrique, certificats SSH, tunnels
-et historique local des commandes.
+État : phase 7 (outils, clés et supervision). On ouvre de vraies sessions SSH, en onglets et en panneaux, avec
+vérification des clés d'hôte, bastions, reconnexion, envoi groupé et espaces de travail. Les mots de passe et les clés
+se gardent dans un coffre chiffré, qui sert à la connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur
+s'ouvrent dans un onglet, par la connexion du terminal. Une boîte à outils réunit seize outils réseau, sécurité et
+données, et l'état d'un serveur connecté s'affiche à la demande. Pas encore là : déverrouillage biométrique,
+certificats SSH, tunnels et historique local des commandes.
 
 ## Commandes
 
@@ -35,8 +35,8 @@ src/app/
 src-tauri/
   migrations/ schéma SQLite, un fichier numéroté par évolution
   src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
-              network (test d'accès), ssh (protocole), sessions (cycle de vie),
-              sftp (fichiers et transferts),
+              network (outils réseau), ssh (protocole et clés), sessions (cycle de vie),
+              sftp (fichiers et transferts), monitor (supervision),
               vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
 e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
 ```
@@ -129,3 +129,24 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
 - **Dépendances de la phase 4.** `@xterm/xterm` et ses modules, `russh`, `tokio`, `zeroize`, `encoding_rs`, `hmac`, `sha1`
   (lecture des noms hachés de `known_hosts`) et `data-encoding`, sous licences MIT, Apache-2.0 ou BSD. Sous Linux, `zvariant` et `zbus_names`,
   tirés par le greffon officiel `single-instance`, sont signalés comme non maintenus (RUSTSEC-2026-0370 à 0372), sans faille connue.
+- **Outils réseau dans Rust.** L'interface ne parle à aucune adresse : la CSP le lui interdit. Chaque outil porte un
+  identifiant qui permet de l'arrêter, et quitter son écran l'arrête. Hôtes et réponses ne sont ni journalisés ni
+  enregistrés.
+- **Ping et traceroute du système.** Envoyer ces paquets demande des droits d'administrateur, que Vortex n'a pas. Les
+  programmes sont appelés par leur chemin complet, sans shell, avec l'adresse IP déjà résolue comme seule valeur.
+- **Scan de ports.** Une machine à la fois, 1024 ports au plus, après une confirmation que Rust exige aussi.
+- **Certificats TLS.** L'avis affiché est celui du système. L'outil « Certificats TLS » est le seul à continuer après un
+  refus, pour pouvoir montrer le certificat, et il n'échange aucune donnée ensuite. Le client HTTP, lui, s'arrête : aucun
+  réglage ne permet d'ignorer un certificat. Il ne suit pas une redirection de https vers http.
+- **Clés SSH.** Créées dans Rust et rangées aussitôt dans le coffre. Une clé privée n'atteint jamais l'écran « Clés
+  SSH », et les fichiers de `~/.ssh` sont lus sans être modifiés. L'installation sur un serveur ajoute une ligne à
+  `authorized_keys`, par SFTP, sans rien retirer.
+- **Supervision.** Coupée par défaut, à activer pour chaque serveur, et seulement tant que le panneau « Informations »
+  est ouvert. Les commandes, visibles avant l'accord, ne font que lire et ne contiennent aucune saisie
+  (`monitor/commands.rs`). Elles dépendent du système : Linux, macOS, ou le strict nécessaire pour les autres Unix. Une
+  mesure absente s'affiche « Non disponible ».
+- **JSON.** Un lecteur à part (`toolbox/json.ts`) situe les erreurs, ce que WebKit ne fait pas, et garde les grands
+  nombres et les clés en double, que `JSON.parse` altère.
+- **Documents locaux.** L'éditeur de texte n'enregistre que dans un fichier choisi dans un dialogue du système.
+- **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
+  `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
