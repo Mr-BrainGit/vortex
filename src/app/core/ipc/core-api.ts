@@ -33,6 +33,7 @@ import type { SecretContent } from './bindings/SecretContent';
 import type { SecretDraft } from './bindings/SecretDraft';
 import type { SecretEntry } from './bindings/SecretEntry';
 import type { SecretField } from './bindings/SecretField';
+import type { SerialPort } from './bindings/SerialPort';
 import type { SessionEvent } from './bindings/SessionEvent';
 import type { SessionRecord } from './bindings/SessionRecord';
 import type { SettingsPatch } from './bindings/SettingsPatch';
@@ -164,6 +165,14 @@ export class CoreApi {
 
   resizeSession(id: string, size: TerminalSize): Promise<void> {
     return this.call('session_resize', { id, size });
+  }
+
+  breakSession(id: string): Promise<void> {
+    return this.call('session_break', { id });
+  }
+
+  serialPorts(): Promise<SerialPort[]> {
+    return this.call('serial_ports');
   }
 
   acknowledge(id: string, bytes: number): Promise<void> {

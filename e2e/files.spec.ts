@@ -40,6 +40,7 @@ const server = (id: string, name: string, protocol: Connection['protocol']): Con
     startupCommand: null,
     direct: false,
     legacyAlgorithms: false,
+    serial: { baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1, flowControl: 'none' },
   },
   tags: [],
   description: null,

@@ -30,7 +30,11 @@ pub async fn files_open(
     share: Option<String>,
     channel: Channel<InvokeResponseBody>,
 ) -> AppResult<()> {
-    let route = state.database()?.route(&connection_id)?;
+    let database = state.database()?;
+    if !database.protocol(&connection_id)?.is_ssh() {
+        return Err(AppError::invalid("Cette connexion ne donne pas accès aux fichiers."));
+    }
+    let route = database.route(&connection_id)?;
     let purpose = Purpose::Files { connection_id, share };
     let request = Request { id, route, purpose, size: Size { columns: 80, rows: 24 } };
     state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))

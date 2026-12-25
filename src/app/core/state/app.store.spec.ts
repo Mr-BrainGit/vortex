@@ -23,6 +23,7 @@ const BOOTSTRAP: AppBootstrap = {
     terminalRenderer: 'auto',
     terminalColors: true,
     autoReconnect: true,
+    telnetEnabled: false,
     vaultLockMinutes: 10,
     clipboardSeconds: 30,
   },

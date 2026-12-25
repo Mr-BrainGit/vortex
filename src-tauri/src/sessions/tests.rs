@@ -2,6 +2,7 @@
 //! Sans `sshd` installé, ces tests ne vérifient rien et le disent.
 
 mod files;
+mod plain;
 mod tools;
 
 use std::fs;
@@ -306,7 +307,7 @@ async fn une_session_s_ouvre_repond_et_rend_son_code_de_fin() {
     assert!(desk.database.host_keys("127.0.0.1", server.port).unwrap().is_empty());
     screen.answer(id, Answer::Trust);
     let info = screen.connected().await;
-    assert_eq!((info.address.as_deref(), info.fingerprint), (Some("127.0.0.1"), fingerprint));
+    assert_eq!((info.address.as_deref(), info.fingerprint), (Some("127.0.0.1"), Some(fingerprint)));
 
     screen.until("pret> ").await;
     screen.type_line("echo $((40+2))-$TERM");
@@ -345,7 +346,7 @@ async fn une_cle_d_hote_changee_bloque_jusqu_au_remplacement_explicite() {
     let web = desk.database.save_connection(None, server.draft("web")).unwrap();
     let mut screen = desk.open("s", &web, None);
     screen.trust().await;
-    let first = screen.connected().await.fingerprint;
+    let first = screen.connected().await.fingerprint.unwrap();
     screen.until("pret> ").await;
     // Le processus du serveur disparaît, comme lors d'une panne.
     screen.type_line("kill -9 $PPID");
@@ -365,7 +366,7 @@ async fn une_cle_d_hote_changee_bloque_jusqu_au_remplacement_explicite() {
     assert!(desk.sessions.replace_host_key("s", &first, &desk.database).is_err());
     desk.sessions.replace_host_key("s", &alert.fingerprint, &desk.database).unwrap();
     let mut screen = desk.open("s", &web, None);
-    assert_eq!(screen.connected().await.fingerprint, alert.fingerprint);
+    assert_eq!(screen.connected().await.fingerprint, Some(alert.fingerprint));
 }
 
 #[tokio::test(flavor = "multi_thread")]

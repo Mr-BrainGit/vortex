@@ -9,7 +9,7 @@ terminal. Une boîte à outils réunit seize outils réseau, sécurité et donn�
 à la demande.
 
 État : [version 0.1.0](https://github.com/Mr-BrainGit/vortex/releases), première version publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
-historique local des commandes, FTP, RDP, VNC, Telnet et port série.
+historique local des commandes, FTP, RDP et VNC. Telnet et le port série sont dans le code, pas encore dans une version.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Sécurité : protections, audit et limites](docs/securite.md)
@@ -41,7 +41,7 @@ src-tauri/
   migrations/ schéma SQLite, un fichier numéroté par évolution
   src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
               network (outils réseau), ssh (protocole et clés), sessions (cycle de vie),
-              sftp (fichiers et transferts), monitor (supervision),
+              plain (Telnet et port série), sftp (fichiers et transferts), monitor (supervision),
               vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
 e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
 ```
@@ -153,6 +153,11 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
 - **JSON.** Un lecteur à part (`toolbox/json.ts`) situe les erreurs, ce que WebKit ne fait pas, et garde les grands
   nombres et les clés en double, que `JSON.parse` altère.
 - **Documents locaux.** L'éditeur de texte n'enregistre que dans un fichier choisi dans un dialogue du système.
+- **Telnet.** Désactivé par défaut, et c'est le cœur qui refuse. Le protocole tient dans `plain/telnet.rs` : les
+  bibliothèques existantes n'étaient plus suivies. Seules les options d'un terminal sont acceptées, et l'environnement
+  de l'ordinateur n'est jamais donné. Un bastion SSH peut protéger le trajet jusqu'au réseau de l'équipement.
+- **Port série.** `serialport` (MPL-2.0, non modifiée) et `tokio-serial` (MIT), sans `libudev` sous Linux. Le cœur
+  n'ouvre qu'un nom de port série, jamais un autre fichier.
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
 

@@ -71,6 +71,7 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
           terminalRenderer: core.terminalRenderer ?? 'dom',
           terminalColors: true,
           autoReconnect: true,
+          telnetEnabled: false,
           vaultLockMinutes: 10,
           clipboardSeconds: 30,
         };
@@ -333,6 +334,7 @@ export const CONNECTED: SessionEvent = {
     username: 'admin',
     algorithm: 'ED25519',
     fingerprint: 'SHA256:abc',
+    encrypted: true,
     via: [],
   },
 };

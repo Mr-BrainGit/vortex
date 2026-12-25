@@ -8,7 +8,15 @@ import type { Protocol } from "./Protocol";
 /**
  * Champs modifiables d'une connexion.
  */
-export type ConnectionDraft = { name: string, folderId: string | null, protocol: Protocol, host: string, port: number, username: string | null, authMethod: AuthMethod, jumpConnectionId: string | null, 
+export type ConnectionDraft = { name: string, folderId: string | null, protocol: Protocol, 
+/**
+ * Pour une ligne série, nom du port de cet ordinateur : `/dev/cu.usbserial` ou `COM3`.
+ */
+host: string, 
+/**
+ * 0 pour une ligne série.
+ */
+port: number, username: string | null, authMethod: AuthMethod, jumpConnectionId: string | null, 
 /**
  * Secret du coffre qui répond au serveur : mot de passe, clé privée ou phrase secrète d'une clé.
  */

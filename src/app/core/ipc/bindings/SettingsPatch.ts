@@ -7,4 +7,4 @@ import type { ThemePreference } from "./ThemePreference";
 /**
  * Seuls les champs présents sont modifiés. Un champ inconnu est refusé.
  */
-export type SettingsPatch = { theme?: ThemePreference, sidebarCollapsed?: boolean, sidebarWidth?: number, logLevel?: LogLevel, logRetentionDays?: number, terminalFont?: string, terminalFontSize?: number, terminalScrollback?: number, terminalTheme?: TerminalTheme, terminalRenderer?: TerminalRenderer, terminalColors?: boolean, autoReconnect?: boolean, vaultLockMinutes?: number, clipboardSeconds?: number, };
+export type SettingsPatch = { theme?: ThemePreference, sidebarCollapsed?: boolean, sidebarWidth?: number, logLevel?: LogLevel, logRetentionDays?: number, terminalFont?: string, terminalFontSize?: number, terminalScrollback?: number, terminalTheme?: TerminalTheme, terminalRenderer?: TerminalRenderer, terminalColors?: boolean, autoReconnect?: boolean, telnetEnabled?: boolean, vaultLockMinutes?: number, clipboardSeconds?: number, };

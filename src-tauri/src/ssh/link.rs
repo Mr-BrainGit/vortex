@@ -171,13 +171,45 @@ pub async fn connect(context: &Context, route: &Route, dialogue: &Dialogue) -> R
         let info = Connected {
             address,
             username,
-            algorithm: key.as_ref().map(host_keys::algorithm).unwrap_or_default(),
-            fingerprint: key.as_ref().map(host_keys::fingerprint).unwrap_or_default(),
+            algorithm: key.as_ref().map(host_keys::algorithm),
+            fingerprint: key.as_ref().map(host_keys::fingerprint),
+            encrypted: true,
             via,
         };
         return Ok(Link { info, handle, lost, openssh, shell: OnceCell::new(), _bastions: bastions });
     }
     Err(AppError::invalid("Cette connexion n'a pas de serveur.").into())
+}
+
+/// Flux vers un service qui n'est pas SSH, en direct ou à travers des bastions.
+pub struct Reached {
+    pub stream: Box<dyn Stream>,
+    pub address: Option<String>,
+    pub via: Vec<String>,
+    pub bastion: Option<Link>,
+}
+
+pub trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
+impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
+
+/// Joint la dernière étape de `route` sans rien lui envoyer. Seuls les bastions parlent SSH.
+pub async fn reach(context: &Context, route: &Route, dialogue: &Dialogue) -> Result<Reached, Stop> {
+    let Some((target, bastions)) = route.hops.split_last() else {
+        return Err(AppError::invalid("Cette connexion n'a pas de serveur.").into());
+    };
+    let limit = Duration::from_secs(u64::from(target.timeout_seconds));
+    if bastions.is_empty() {
+        dialogue.step(&target.name, Step::Connecting);
+        let stream = dial(target, limit).await?;
+        let address = stream.peer_addr().ok().map(|address| address.ip().to_string());
+        return Ok(Reached { stream: Box::new(stream), address, via: Vec::new(), bastion: None });
+    }
+    let bastion = connect(context, &Route { hops: bastions.to_vec(), ..route.clone() }, dialogue).await?;
+    let via: Vec<String> = bastions.iter().map(|hop| hop.name.clone()).collect();
+    dialogue.step(&target.name, Step::Connecting);
+    let stream =
+        timeout(limit, tunnel(&bastion.handle, target, &via)).await.map_err(|_| silent(target))??;
+    Ok(Reached { stream: Box::new(stream), address: None, via, bastion: Some(bastion) })
 }
 
 type Opened = (Handle<Client>, Arc<Mutex<Seen>>, Arc<Mutex<Option<&'static str>>>, Option<String>);
@@ -300,7 +332,7 @@ async fn dial(hop: &Hop, limit: Duration) -> Result<TcpStream, AppError> {
         TcpStream::connect(addresses.as_slice()).await.map_err(|error| {
             let refused = error.kind() == std::io::ErrorKind::ConnectionRefused;
             let (message, action) = if refused {
-                ("refuse la connexion sur ce port.", "Vérifiez le port et que le service SSH est démarré.")
+                ("refuse la connexion sur ce port.", "Vérifiez le port, et que le service y est démarré.")
             } else {
                 ("est injoignable.", "Vérifiez votre réseau, votre VPN ou le pare-feu.")
             };

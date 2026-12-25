@@ -11,7 +11,7 @@ use crate::error::{AppError, AppResult};
 
 text_enum! {
     /// Les autres protocoles du schéma seront ajoutés avec leur prise en charge réelle.
-    Protocol { Ssh = "ssh", Sftp = "sftp" }
+    Protocol { Ssh = "ssh", Sftp = "sftp", Telnet = "telnet", Serial = "serial" }
 }
 
 text_enum! {
@@ -24,6 +24,38 @@ text_enum! {
         Latin1 = "iso-8859-1",
         Latin9 = "iso-8859-15",
         Windows1252 = "windows-1252",
+    }
+}
+
+text_enum! {
+    Parity { None = "none", Even = "even", Odd = "odd" }
+}
+
+text_enum! {
+    FlowControl { None = "none", Software = "software", Hardware = "hardware" }
+}
+
+/// Réglages d'une ligne série. L'équipement au bout doit avoir les mêmes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct SerialOptions {
+    pub baud_rate: u32,
+    pub data_bits: u8,
+    pub parity: Parity,
+    pub stop_bits: u8,
+    pub flow_control: FlowControl,
+}
+
+impl Default for SerialOptions {
+    fn default() -> Self {
+        Self {
+            baud_rate: 9600,
+            data_bits: 8,
+            parity: Parity::None,
+            stop_bits: 1,
+            flow_control: FlowControl::None,
+        }
     }
 }
 
@@ -41,6 +73,8 @@ pub struct ConnectionOptions {
     pub direct: bool,
     /// Accepter aussi les algorithmes anciens et faibles, pour du matériel qui n'offre rien d'autre.
     pub legacy_algorithms: bool,
+    /// Utile au seul protocole série.
+    pub serial: SerialOptions,
 }
 
 impl Default for ConnectionOptions {
@@ -52,7 +86,18 @@ impl Default for ConnectionOptions {
             startup_command: None,
             direct: false,
             legacy_algorithms: false,
+            serial: SerialOptions::default(),
         }
+    }
+}
+
+impl Protocol {
+    pub fn is_ssh(self) -> bool {
+        matches!(self, Self::Ssh | Self::Sftp)
+    }
+
+    pub fn has_terminal(self) -> bool {
+        matches!(self, Self::Ssh | Self::Telnet | Self::Serial)
     }
 }
 
@@ -64,7 +109,9 @@ pub struct ConnectionDraft {
     pub name: String,
     pub folder_id: Option<String>,
     pub protocol: Protocol,
+    /// Pour une ligne série, nom du port de cet ordinateur : `/dev/cu.usbserial` ou `COM3`.
     pub host: String,
+    /// 0 pour une ligne série.
     pub port: u16,
     pub username: Option<String>,
     pub auth_method: AuthMethod,
@@ -105,9 +152,22 @@ impl ConnectionDraft {
     /// Retire les espaces superflus et refuse toute valeur ambiguë ou dangereuse.
     pub fn normalized(mut self) -> AppResult<Self> {
         self.name = check::required(&self.name, "Le nom", Text::Line(120))?;
-        self.host = check::host(&self.host)?;
-        if self.port == 0 {
-            return Err(AppError::invalid("Le port doit être compris entre 1 et 65535."));
+        if self.protocol == Protocol::Serial {
+            self.host = check::serial_port(&self.host)?;
+            check::serial(&self.options.serial)?;
+            // Rien de ce qui suit n'a de sens sur un câble.
+            (self.port, self.username, self.auth_method) = (0, None, AuthMethod::Ask);
+            (self.jump_connection_id, self.options.direct) = (None, false);
+        } else {
+            self.host = check::host(&self.host)?;
+            if self.port == 0 {
+                return Err(AppError::invalid("Le port doit être compris entre 1 et 65535."));
+            }
+        }
+        if self.protocol == Protocol::Telnet {
+            // Le serveur pose ses questions dans le terminal.
+            (self.auth_method, self.username) = (AuthMethod::Ask, None);
+            self.options.startup_command = None;
         }
         self.username = check::username(self.username.as_deref())?;
         self.description = check::optional(self.description.as_deref(), "La description", Text::Block(2000))?;
@@ -261,6 +321,9 @@ fn require_folder(tx: &Sqlite, id: Option<&str>) -> AppResult<()> {
 /// Le bastion doit exister et la chaîne des bastions ne doit jamais revenir sur elle-même.
 fn check_jump(tx: &Sqlite, id: &str, jump: Option<&str>) -> AppResult<()> {
     let Some(jump) = jump else { return Ok(()) };
+    if !get(tx, jump)?.draft.protocol.is_ssh() {
+        return Err(AppError::invalid("Un bastion doit être un serveur SSH."));
+    }
     let (exists, cycle): (bool, bool) = tx.query_row(
         "WITH RECURSIVE chain(id) AS (
            SELECT id FROM connection WHERE id = ?1 AND deleted_at IS NULL
@@ -304,7 +367,7 @@ pub(super) fn insert(tx: &Sqlite, draft: &ConnectionDraft, favorite: bool) -> Ap
             draft.name,
             draft.protocol,
             draft.host,
-            draft.port,
+            (draft.port != 0).then_some(draft.port),
             draft.username,
             draft.auth_method,
             draft.jump_connection_id,
@@ -338,7 +401,7 @@ fn update(tx: &Sqlite, id: &str, draft: &ConnectionDraft) -> AppResult<()> {
             draft.name,
             draft.protocol,
             draft.host,
-            draft.port,
+            (draft.port != 0).then_some(draft.port),
             draft.username,
             draft.auth_method,
             draft.jump_connection_id,
@@ -425,7 +488,7 @@ fn select(tx: &Sqlite, filter: &str, params: impl rusqlite::Params) -> AppResult
                     folder_id: row.get(3)?,
                     protocol: row.get(4)?,
                     host: row.get(5)?,
-                    port: row.get::<_, Option<u16>>(6)?.unwrap_or(22),
+                    port: row.get::<_, Option<u16>>(6)?.unwrap_or(0),
                     username: row.get(7)?,
                     auth_method: row.get(8)?,
                     jump_connection_id: row.get(9)?,

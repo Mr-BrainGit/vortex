@@ -14,9 +14,24 @@
       label="Protocole"
       [choices]="protocols"
       [value]="connection.protocol"
-      (picked)="patch({ protocol: $event })"
+      (picked)="setProtocol($event)"
     />
   </div>
+  @if (connection.protocol === 'telnet') {
+    <p
+      class="mb-4 flex items-start gap-2 rounded-panel border border-line bg-group px-3.5 py-2.5"
+      role="note"
+    >
+      <svg lucideTriangleAlert [size]="16" class="mt-0.5 shrink-0 text-warn"></svg>
+      <span>
+        Telnet envoie tout en clair, mots de passe compris. Préférez SSH dès que l’équipement le
+        permet.
+        @if (!telnetEnabled()) {
+          Il est désactivé pour l’instant : vous pouvez l’autoriser dans Réglages, partie Terminal.
+        }
+      </span>
+    </p>
+  }
   <div class="grid grid-cols-2 gap-5">
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-server">
@@ -44,68 +59,87 @@
               (picked)="patch({ folderId: $event })"
             />
           </div>
-          <div class="form-row">
-            <label for="host">Hôte</label>
-            <input
-              #host
-              id="host"
-              class="font-mono"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              maxlength="253"
-              placeholder="Nom ou adresse IP"
-              [value]="connection.host"
-              (input)="patch({ host: host.value })"
-            />
-          </div>
-          <div class="form-row">
-            <label for="port">Port</label>
-            <input
-              #port
-              id="port"
-              type="number"
-              min="1"
-              max="65535"
-              step="1"
-              required
-              class="font-mono"
-              [value]="connection.port || ''"
-              [attr.aria-invalid]="!connection.port"
-              (change)="patch({ port: number(port) })"
-            />
-          </div>
-          <div class="form-row">
-            <label for="username">Utilisateur</label>
-            <input
-              #username
-              id="username"
-              class="font-mono"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              maxlength="255"
-              [placeholder]="inherited()?.username?.value ?? 'Demandé à la connexion'"
-              [value]="connection.username ?? ''"
-              (input)="patch({ username: username.value || null })"
-            />
-          </div>
+          @if (!serial()) {
+            <div class="form-row">
+              <label for="host">Hôte</label>
+              <input
+                #host
+                id="host"
+                class="font-mono"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="253"
+                placeholder="Nom ou adresse IP"
+                [value]="connection.host"
+                (input)="patch({ host: host.value })"
+              />
+            </div>
+          }
+          @if (!serial()) {
+            <div class="form-row">
+              <label for="port">Port</label>
+              <input
+                #port
+                id="port"
+                type="number"
+                min="1"
+                max="65535"
+                step="1"
+                required
+                class="font-mono"
+                [value]="connection.port || ''"
+                [attr.aria-invalid]="!connection.port"
+                (change)="patch({ port: number(port) })"
+              />
+            </div>
+          }
+          @if (ssh()) {
+            <div class="form-row">
+              <label for="username">Utilisateur</label>
+              <input
+                #username
+                id="username"
+                class="font-mono"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="255"
+                [placeholder]="inherited()?.username?.value ?? 'Demandé à la connexion'"
+                [value]="connection.username ?? ''"
+                (input)="patch({ username: username.value || null })"
+              />
+            </div>
+          }
         </div>
       </section>
 
+      @if (serial()) {
+        <section aria-labelledby="editor-serial">
+          <h2 id="editor-serial" class="form-title">Ligne série</h2>
+          <app-serial-fields
+            [host]="connection.host"
+            [options]="connection.options.serial"
+            (hostChanged)="patch({ host: $event })"
+            (optionsChanged)="option({ serial: $event })"
+          />
+        </section>
+      }
       <section aria-labelledby="editor-auth">
         <h2 id="editor-auth" class="form-title">Authentification</h2>
         <div class="form-group">
-          <div class="form-row">
-            <label for="method">Méthode</label>
-            <app-select
-              fieldId="method"
-              [choices]="methods"
-              [value]="connection.authMethod"
-              (picked)="patch({ authMethod: $event ?? 'ask' })"
-            />
-          </div>
-          @if (connection.authMethod === 'password' || connection.authMethod === 'key') {
+          @if (ssh()) {
+            <div class="form-row">
+              <label for="method">Méthode</label>
+              <app-select
+                fieldId="method"
+                [choices]="methods"
+                [value]="connection.authMethod"
+                (picked)="patch({ authMethod: $event ?? 'ask' })"
+              />
+            </div>
+          }
+          @if (ssh() && (connection.authMethod === 'password' || connection.authMethod === 'key')) {
             <div class="form-row">
               <label for="login-secret">Coffre</label>
               <app-select
@@ -131,7 +165,7 @@
               />
             </div>
           }
-          @if (connection.authMethod === 'key' && !usesVaultKey()) {
+          @if (ssh() && connection.authMethod === 'key' && !usesVaultKey()) {
             <div class="form-row">
               <label for="key">Clé privée</label>
               <span class="flex min-w-0 items-center gap-2">
@@ -150,7 +184,7 @@
             </div>
           }
           <div class="form-row">
-            <label for="sudo-secret">sudo</label>
+            <label for="sudo-secret">{{ ssh() ? 'sudo' : 'Mot de passe' }}</label>
             <app-select
               fieldId="sudo-secret"
               [none]="
@@ -165,7 +199,11 @@
           </div>
         </div>
         <p class="form-hint">
-          @switch (connection.authMethod) {
+          @switch (ssh() ? connection.authMethod : 'terminal') {
+            @case ('terminal') {
+              L’équipement pose ses questions dans le terminal. Vortex y proposera ce mot de passe
+              du coffre, sans jamais l’envoyer de lui-même.
+            }
             @case ('password') {
               @if (connection.loginSecretId || password() !== null) {
                 Le mot de passe est chiffré dans le coffre. Vortex s’en servira pour se connecter.
@@ -193,34 +231,40 @@
 
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-network">
-        <h2 id="editor-network" class="form-title">Réseau et terminal</h2>
+        <h2 id="editor-network" class="form-title">
+          {{ serial() ? 'Terminal' : 'Réseau et terminal' }}
+        </h2>
         <div class="form-group">
-          <div class="form-row">
-            <label for="jump">Bastion</label>
-            <app-select
-              fieldId="jump"
-              [none]="noJump()"
-              [choices]="jumps()"
-              [value]="connection.options.direct ? direct : connection.jumpConnectionId"
-              (picked)="setJump($event)"
-            />
-          </div>
-          <div class="form-row">
-            <label for="timeout">Délai, en secondes</label>
-            <input
-              #timeout
-              id="timeout"
-              type="number"
-              min="1"
-              max="300"
-              step="1"
-              required
-              class="font-mono"
-              [value]="connection.options.timeoutSeconds || ''"
-              [attr.aria-invalid]="!connection.options.timeoutSeconds"
-              (change)="option({ timeoutSeconds: number(timeout) })"
-            />
-          </div>
+          @if (!serial()) {
+            <div class="form-row">
+              <label for="jump">Bastion</label>
+              <app-select
+                fieldId="jump"
+                [none]="noJump()"
+                [choices]="jumps()"
+                [value]="connection.options.direct ? direct : connection.jumpConnectionId"
+                (picked)="setJump($event)"
+              />
+            </div>
+          }
+          @if (!serial()) {
+            <div class="form-row">
+              <label for="timeout">Délai, en secondes</label>
+              <input
+                #timeout
+                id="timeout"
+                type="number"
+                min="1"
+                max="300"
+                step="1"
+                required
+                class="font-mono"
+                [value]="connection.options.timeoutSeconds || ''"
+                [attr.aria-invalid]="!connection.options.timeoutSeconds"
+                (change)="option({ timeoutSeconds: number(timeout) })"
+              />
+            </div>
+          }
           <div class="form-row">
             <label for="encoding">Encodage</label>
             <app-select
@@ -230,32 +274,36 @@
               (picked)="option({ encoding: $event ?? 'utf-8' })"
             />
           </div>
-          <div class="form-row">
-            <label for="command">Commande</label>
-            <input
-              #command
-              id="command"
-              class="font-mono"
-              autocomplete="off"
-              spellcheck="false"
-              maxlength="4096"
-              placeholder="Après la connexion"
-              [value]="connection.options.startupCommand ?? ''"
-              (input)="option({ startupCommand: command.value || null })"
-            />
-          </div>
-          <div class="form-row">
-            <label for="legacy">Algorithmes anciens</label>
-            <input
-              #legacy
-              id="legacy"
-              type="checkbox"
-              [checked]="connection.options.legacyAlgorithms"
-              (change)="option({ legacyAlgorithms: legacy.checked })"
-            />
-          </div>
+          @if (connection.protocol !== 'telnet') {
+            <div class="form-row">
+              <label for="command">Commande</label>
+              <input
+                #command
+                id="command"
+                class="font-mono"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="4096"
+                placeholder="Après la connexion"
+                [value]="connection.options.startupCommand ?? ''"
+                (input)="option({ startupCommand: command.value || null })"
+              />
+            </div>
+          }
+          @if (ssh()) {
+            <div class="form-row">
+              <label for="legacy">Algorithmes anciens</label>
+              <input
+                #legacy
+                id="legacy"
+                type="checkbox"
+                [checked]="connection.options.legacyAlgorithms"
+                (change)="option({ legacyAlgorithms: legacy.checked })"
+              />
+            </div>
+          }
         </div>
-        @if (connection.options.legacyAlgorithms) {
+        @if (ssh() && connection.options.legacyAlgorithms) {
           <p class="form-hint text-warn!">
             Ces algorithmes sont faibles : réservez-les à du matériel qui n’en accepte pas d’autres.
           </p>
@@ -366,24 +414,28 @@
       {{ result.text }}
     </p>
   }
-  <div sheetStart class="flex gap-2">
-    <button
-      appButton
-      type="button"
-      title="Vérifie seulement que le port répond"
-      [disabled]="probing() || !connection.host.trim() || !connection.port || throughJump()"
-      (click)="probe()"
-    >
-      {{ probing() ? 'Test en cours…' : 'Tester l’accès' }}
-    </button>
-    <button
-      appButton
-      type="button"
-      title="Se connecte et s’identifie, sans ouvrir de terminal"
-      [disabled]="blocked()"
-      (click)="testLogin()"
-    >
-      Tester l’identification
-    </button>
-  </div>
+  @if (!serial()) {
+    <div sheetStart class="flex gap-2">
+      <button
+        appButton
+        type="button"
+        title="Vérifie seulement que le port répond"
+        [disabled]="probing() || !connection.host.trim() || !connection.port || throughJump()"
+        (click)="probe()"
+      >
+        {{ probing() ? 'Test en cours…' : 'Tester l’accès' }}
+      </button>
+      @if (ssh()) {
+        <button
+          appButton
+          type="button"
+          title="Se connecte et s’identifie, sans ouvrir de terminal"
+          [disabled]="blocked()"
+          (click)="testLogin()"
+        >
+          Tester l’identification
+        </button>
+      }
+    </div>
+  }
 </app-sheet>

@@ -3,4 +3,4 @@
 /**
  * Les autres protocoles du schéma seront ajoutés avec leur prise en charge réelle.
  */
-export type Protocol = "ssh" | "sftp";
+export type Protocol = "ssh" | "sftp" | "telnet" | "serial";

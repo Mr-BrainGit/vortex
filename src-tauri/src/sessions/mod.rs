@@ -6,6 +6,7 @@
 mod tests;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -14,11 +15,12 @@ use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::monitor::{self, Metrics, Reading, Sample, System};
+use crate::plain::{self, Breaks};
 use crate::secret::Secret;
 use crate::sftp::Remote;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
 use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Size, TerminalOptions};
-use crate::storage::{Database, Route, SessionState};
+use crate::storage::{Database, Protocol, Route, SessionState};
 
 pub enum Purpose {
     /// Terminal d'une connexion enregistrée. `share` reprend la connexion d'une session ouverte
@@ -45,7 +47,9 @@ struct Entry {
     backlog: Backlog,
     prompts: Prompts,
     cancel: Notify,
-    /// Présent tant que la session est ouverte.
+    breaks: Breaks,
+    opened: AtomicBool,
+    /// Présent tant que la session est ouverte, si elle passe par SSH.
     link: Mutex<Option<Arc<Link>>>,
     /// Canal de fichiers, ouvert à la première demande.
     files: tokio::sync::Mutex<Option<Arc<Remote>>>,
@@ -82,13 +86,20 @@ const MAX_MEASURE: usize = 256 * 1024;
 
 fn lost(link: &Link, route: &Route) -> AppError {
     tracing::info!(cause = link.lost(), "session coupée");
-    let name = route.hops.last().map_or("", |hop| hop.name.as_str());
-    let error = AppError::new(ErrorCode::SshInterrupted, format!("La connexion à « {name} » a été coupée."))
-        .action("Vérifiez votre réseau, puis reconnectez-vous.");
     match link.lost() {
-        Some(cause) => error.detail(cause),
-        None => error,
+        Some(cause) => cut(route).detail(cause),
+        None => cut(route),
     }
+}
+
+fn cut(route: &Route) -> AppError {
+    let name = route.hops.last().map_or("", |hop| hop.name.as_str());
+    AppError::new(ErrorCode::SshInterrupted, format!("La connexion à « {name} » a été coupée.")).action(
+        match route.protocol {
+            Protocol::Serial => "Vérifiez le câble, puis reconnectez-vous.",
+            _ => "Vérifiez votre réseau, puis reconnectez-vous.",
+        },
+    )
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -116,6 +127,8 @@ impl Sessions {
             backlog: Backlog::default(),
             prompts: Prompts::default(),
             cancel: Notify::new(),
+            breaks: Breaks::new(),
+            opened: AtomicBool::new(false),
             link: Mutex::new(None),
             files: tokio::sync::Mutex::default(),
             monitored: tokio::sync::Mutex::default(),
@@ -138,6 +151,7 @@ impl Sessions {
                 result = work => result,
                 () = entry.cancel.notified() => Err(Stop::Cancelled),
             };
+            entry.opened.store(false, Ordering::Relaxed);
             lock(&entry.link).take();
             entry.files.lock().await.take();
             lock(&sessions.entries).remove(&id);
@@ -159,6 +173,27 @@ impl Sessions {
         record: &mut Option<String>,
     ) -> Result<End, Stop> {
         let sink = dialogue.sink().clone();
+        if !route.protocol.is_ssh() {
+            let plain = plain::open(context, route, dialogue).await?;
+            sink.event(SessionEvent::Connected { info: plain.info.clone() });
+            let connection_id = match purpose {
+                Purpose::Terminal { connection_id, .. } => connection_id,
+                Purpose::Files { .. } | Purpose::Test => return Ok(End::Exited(None)),
+            };
+            *record = context.database.session_started(connection_id).ok();
+            entry.opened.store(true, Ordering::Relaxed);
+            let options = TerminalOptions {
+                encoding: route.encoding,
+                startup_command: route.startup_command.as_deref(),
+                colors: None,
+                prompts: &entry.prompts,
+            };
+            let end = plain.run(options, input, &entry.breaks, &entry.backlog, &*sink).await?;
+            if matches!(end, End::Lost) {
+                return Err(Stop::Error(cut(route)));
+            }
+            return Ok(end);
+        }
         let (connection_id, share, terminal) = match purpose {
             Purpose::Terminal { connection_id, share } => (connection_id, share, true),
             Purpose::Files { connection_id, share } => (connection_id, share, false),
@@ -183,6 +218,7 @@ impl Sessions {
             if !reused {
                 *record = context.database.session_started(connection_id).ok();
             }
+            entry.opened.store(true, Ordering::Relaxed);
             *lock(&entry.link) = Some(link.clone());
             sink.event(SessionEvent::Connected { info: link.info.clone() });
             while link.is_open() {
@@ -199,6 +235,7 @@ impl Sessions {
                 Ok(id) => *record = Some(id),
                 Err(error) => tracing::error!(code = ?error.code, "début de session non enregistré"),
             }
+            entry.opened.store(true, Ordering::Relaxed);
             *lock(&entry.link) = Some(link.clone());
             sink.event(SessionEvent::Connected { info: link.info.clone() });
         };
@@ -373,6 +410,11 @@ impl Sessions {
         Ok(entry.connection_id.clone())
     }
 
+    pub fn interrupt(&self, id: &str) -> AppResult<()> {
+        self.entry(id)?.breaks.notify_one();
+        Ok(())
+    }
+
     pub fn resize(&self, id: &str, size: Size) -> AppResult<()> {
         self.entry(id)?.size.send_if_modified(|current| {
             let changed = *current != size;
@@ -406,7 +448,7 @@ impl Sessions {
 
     /// Terminaux ouverts en ce moment.
     pub fn open_count(&self) -> usize {
-        lock(&self.entries).values().filter(|entry| lock(&entry.link).is_some()).count()
+        lock(&self.entries).values().filter(|entry| entry.opened.load(Ordering::Relaxed)).count()
     }
 
     /// Remplace la clé connue par celle qui a été présentée et comparée, et par aucune autre.

@@ -6,7 +6,15 @@ import type { Icon } from "./Icon";
 import type { LastSession } from "./LastSession";
 import type { Protocol } from "./Protocol";
 
-export type Connection = { id: string, favorite: boolean, lastSession: LastSession | null, name: string, folderId: string | null, protocol: Protocol, host: string, port: number, username: string | null, authMethod: AuthMethod, jumpConnectionId: string | null, 
+export type Connection = { id: string, favorite: boolean, lastSession: LastSession | null, name: string, folderId: string | null, protocol: Protocol, 
+/**
+ * Pour une ligne série, nom du port de cet ordinateur : `/dev/cu.usbserial` ou `COM3`.
+ */
+host: string, 
+/**
+ * 0 pour une ligne série.
+ */
+port: number, username: string | null, authMethod: AuthMethod, jumpConnectionId: string | null, 
 /**
  * Secret du coffre qui répond au serveur : mot de passe, clé privée ou phrase secrète d'une clé.
  */

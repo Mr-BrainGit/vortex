@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { LucideX } from '@lucide/angular';
+import { LucideLockOpen, LucideX } from '@lucide/angular';
 import { Notices } from '../../core/errors/notices';
 import { Sessions, type Pane } from '../../core/sessions/sessions';
 import { serverClass } from '../look';
@@ -17,7 +17,7 @@ const STEPS = {
 /** Cadre d'un panneau : le serveur en tête, son contenu, et ce que la session demande ou signale. */
 @Component({
   selector: 'app-pane-frame',
-  imports: [Button, HostKeyChanged, LucideX, SessionPrompt],
+  imports: [Button, HostKeyChanged, LucideLockOpen, LucideX, SessionPrompt],
   host: { class: 'contents' },
   template: `
     <!-- La couleur de l'environnement reste visible pendant toute la session. -->
@@ -33,6 +33,15 @@ const STEPS = {
       <span class="min-w-0 flex-1 truncate font-mono text-muted">{{
         server().connection.host
       }}</span>
+      <!-- Reste visible pendant toute la session. -->
+      @if (server().connection.protocol === 'telnet') {
+        <span
+          class="flex shrink-0 items-center gap-1 text-warn"
+          title="Tout ce qui circule peut être lu sur le réseau, mots de passe compris."
+        >
+          <svg lucideLockOpen [size]="12"></svg>Non chiffré
+        </span>
+      }
       <span class="flex shrink-0 items-center gap-1.5 text-muted" role="status">
         <span class="size-2 rounded-full" [class]="status().dot"></span>{{ status().label }}
       </span>

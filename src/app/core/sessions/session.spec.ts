@@ -4,7 +4,14 @@ import { Session } from './session';
 
 const CONNECTED: SessionEvent = {
   kind: 'connected',
-  info: { address: null, username: 'a', algorithm: 'ED25519', fingerprint: 'f', via: [] },
+  info: {
+    address: null,
+    username: 'a',
+    algorithm: 'ED25519',
+    fingerprint: 'f',
+    encrypted: true,
+    via: [],
+  },
 };
 const ended = (outcome: 'interrupted' | 'failed' | 'closed', code = 'ssh_unreachable') =>
   ({

@@ -17,7 +17,8 @@ mod workspaces;
 #[cfg(test)]
 pub(crate) use connections::sample;
 pub use connections::{
-    AuthMethod, Connection as SavedServer, ConnectionDraft, ConnectionOptions, Encoding, Protocol,
+    AuthMethod, Connection as SavedServer, ConnectionDraft, ConnectionOptions, Encoding, FlowControl, Parity,
+    Protocol, SerialOptions,
 };
 pub use dashboard::{DashboardSummary, SessionState};
 pub use folders::{Color, Environment, FolderContents, FolderDefaults, FolderDraft, FolderNode, Icon};

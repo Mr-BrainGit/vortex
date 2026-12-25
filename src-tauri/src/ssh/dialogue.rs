@@ -106,15 +106,19 @@ pub enum Answer {
     Trust,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Connected {
     /// Adresse réellement jointe. Absente derrière un bastion, qui seul la connaît.
     pub address: Option<String>,
+    /// Vide si le protocole n'identifie personne.
     pub username: String,
-    pub algorithm: String,
-    pub fingerprint: String,
+    /// Clé vérifiée du serveur. Absente pour un protocole qui n'en a pas.
+    pub algorithm: Option<String>,
+    pub fingerprint: Option<String>,
+    /// `false` : le protocole envoie tout en clair.
+    pub encrypted: bool,
     /// Bastions traversés, dans l'ordre.
     pub via: Vec<String>,
 }

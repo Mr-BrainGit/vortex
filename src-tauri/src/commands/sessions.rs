@@ -7,11 +7,12 @@ use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::monitor::{self, Metrics, MonitorCommands};
+use crate::plain::serial::{self, SerialPort};
 use crate::sessions::{Purpose, Request};
 use crate::ssh::dialogue::{Answer, SessionEvent, Sink};
 use crate::ssh::{Context, Size};
 use crate::state::AppState;
-use crate::storage::{ConnectionDraft, Protocol, SessionRecord};
+use crate::storage::{ConnectionDraft, SessionRecord};
 
 /// Une saisie plus longue vient d'un collage : l'interface la découpe.
 const MAX_INPUT: usize = 1024 * 1024;
@@ -62,8 +63,8 @@ pub async fn session_open(
     channel: Channel<InvokeResponseBody>,
 ) -> AppResult<()> {
     let database = state.database()?;
-    if database.protocol(&connection_id)? != Protocol::Ssh {
-        return Err(AppError::invalid("Cette connexion SFTP n'ouvre pas de terminal.")
+    if !database.protocol(&connection_id)?.has_terminal() {
+        return Err(AppError::invalid("Cette connexion n'ouvre pas de terminal.")
             .action("Ouvrez plutôt ses fichiers."));
     }
     let route = database.route(&connection_id)?;
@@ -125,6 +126,17 @@ pub fn sessions_broadcast(
 #[tauri::command]
 pub fn session_resize(state: State<'_, AppState>, id: String, size: TerminalSize) -> AppResult<()> {
     state.sessions.resize(&id, size.into())
+}
+
+/// Signal Break d'une ligne série ou d'une session Telnet. Il interrompt le démarrage de certains équipements.
+#[tauri::command]
+pub fn session_break(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    state.sessions.interrupt(&id)
+}
+
+#[tauri::command(async)]
+pub fn serial_ports() -> AppResult<Vec<SerialPort>> {
+    serial::list()
 }
 
 #[tauri::command]

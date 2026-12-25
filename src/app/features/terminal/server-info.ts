@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import type { Pane } from '../../core/sessions/sessions';
+import { overSsh } from '../../core/sessions/protocols';
 import { LibraryActions } from '../../core/actions/library-actions';
 import { serverClass, serverIcon } from '../../shared/look';
 import { Button } from '../../shared/ui/button';
@@ -46,7 +47,9 @@ function duration(since: number): string {
         </div>
       }
     </dl>
-    <app-server-monitor [pane]="pane()" />
+    @if (ssh()) {
+      <app-server-monitor [pane]="pane()" />
+    }
     <div class="flex justify-end gap-2">
       <button appButton type="button" (click)="actions.editConnection(shown.connection.id)">
         Modifier…
@@ -66,20 +69,25 @@ export class ServerInfo {
     serverClass(this.server().connection.color, this.server().folder),
   );
 
+  protected readonly ssh = computed(() => overSsh(this.server().connection.protocol));
+
   protected readonly rows = computed(() => {
     const { connection } = this.server();
     const { session } = this.pane();
+    const serial = connection.protocol === 'serial';
     const info = session.status() === 'connected' ? session.info() : null;
     const row = (label: string, value: string | null | undefined, mono = false) =>
       value ? [{ label, value, mono }] : [];
     return [
-      ...row('Hôte', connection.host, true),
-      ...row('Adresse jointe', info?.address, true),
-      ...row('Port', String(connection.port), true),
-      ...row('Utilisateur', info?.username ?? connection.username, true),
+      ...row(serial ? 'Port série' : 'Hôte', connection.host, true),
+      ...row('Adresse jointe', serial ? null : info?.address, true),
+      ...row('Port', serial ? null : String(connection.port), true),
+      ...row('Utilisateur', info?.username || connection.username, true),
       ...row('Bastion', info?.via.join(', ')),
       ...row('État', info ? `Connecté ${duration(session.connectedAt())}` : 'Non connecté'),
-      ...row('Clé d’hôte', info && `Vérifiée, ${info.algorithm}`),
+      ...row('Vitesse', serial ? `${connection.options.serial.baudRate} bauds` : null),
+      ...row('Chiffrement', connection.protocol === 'telnet' ? 'Aucun' : null),
+      ...row('Clé d’hôte', info?.algorithm && `Vérifiée, ${info.algorithm}`),
       ...row('Empreinte', info?.fingerprint, true),
       ...row('Description', connection.description),
     ];

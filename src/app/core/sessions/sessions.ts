@@ -24,6 +24,7 @@ import {
   type Layout,
   type Side,
 } from './layout';
+import { overSsh } from './protocols';
 import { Session } from './session';
 
 export type PaneKind = 'terminal' | 'files';
@@ -85,9 +86,13 @@ export class Sessions {
   );
   /** Terminaux connectés. */
   readonly connected = computed(() => this.live().filter(({ kind }) => kind === 'terminal'));
-  /** Un panneau connecté par serveur, de quoi atteindre ses fichiers. */
+  /** Un panneau connecté par serveur SSH, de quoi atteindre ses fichiers. */
   readonly reachable = computed(() => [
-    ...new Map(this.live().map((item) => [item.connectionId, item])).values(),
+    ...new Map(
+      this.live()
+        .filter((item) => overSsh(item.server().connection.protocol))
+        .map((item) => [item.connectionId, item]),
+    ).values(),
   ]);
   readonly connectedServers = computed<ReadonlySet<string>>(
     () => new Set(this.live().map(({ connectionId }) => connectionId)),

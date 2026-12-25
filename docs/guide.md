@@ -71,6 +71,16 @@ intercepter la connexion. Demandez confirmation à l'administrateur avant de rem
 Après une coupure, Vortex se reconnecte seul si le réglage est actif. Les programmes qui tournaient dans le terminal,
 eux, ont pu s'arrêter : utilisez `tmux` ou `screen` sur le serveur pour les garder.
 
+### Équipements en Telnet ou par câble
+
+**Telnet** envoie tout en clair, mots de passe compris. Il est donc désactivé. Pour un matériel ancien qui n'accepte rien
+d'autre, cochez « Autoriser Telnet » dans Réglages, partie Terminal. « Non chiffré » reste affiché pendant toute la
+session. Si vous le pouvez, passez par un bastion SSH : seule la fin du trajet circule alors en clair.
+
+**Port série.** Branchez l'adaptateur, créez une connexion « Port série » et choisissez le port, la vitesse et le format
+donnés par la documentation de l'équipement. Sous Linux, votre compte doit faire partie du groupe `dialout`.
+« Envoyer un signal Break », dans la recherche globale, sert aux équipements qui l'attendent au démarrage.
+
 ## Travailler dans le terminal
 
 - **Diviser.** Un onglet peut se diviser à droite ou en bas, sur le même serveur.

@@ -54,6 +54,8 @@
     "allow-session-write",
     "allow-sessions-broadcast",
     "allow-session-resize",
+    "allow-session-break",
+    "allow-serial-ports",
     "allow-session-acknowledge",
     "allow-session-close",
     "allow-monitor-commands",

@@ -7,6 +7,7 @@ mod hostile;
 mod import;
 mod monitor;
 mod network;
+mod plain;
 mod secret;
 mod sessions;
 mod sftp;
@@ -92,6 +93,8 @@ pub fn run() -> tauri::Result<()> {
             commands::sessions::session_write,
             commands::sessions::sessions_broadcast,
             commands::sessions::session_resize,
+            commands::sessions::session_break,
+            commands::sessions::serial_ports,
             commands::sessions::session_acknowledge,
             commands::sessions::session_close,
             commands::sessions::monitor_commands,

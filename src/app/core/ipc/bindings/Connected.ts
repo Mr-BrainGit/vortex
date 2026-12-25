@@ -4,7 +4,19 @@ export type Connected = {
 /**
  * Adresse réellement jointe. Absente derrière un bastion, qui seul la connaît.
  */
-address: string | null, username: string, algorithm: string, fingerprint: string, 
+address: string | null, 
+/**
+ * Vide si le protocole n'identifie personne.
+ */
+username: string, 
+/**
+ * Clé vérifiée du serveur. Absente pour un protocole qui n'en a pas.
+ */
+algorithm: string | null, fingerprint: string | null, 
+/**
+ * `false` : le protocole envoie tout en clair.
+ */
+encrypted: boolean, 
 /**
  * Bastions traversés, dans l'ordre.
  */

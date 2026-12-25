@@ -19,9 +19,11 @@ import {
   LucideTerminal,
   LucideUpload,
   LucideX,
+  LucideZap,
 } from '@lucide/angular';
 import { Notices } from '../errors/notices';
 import { CoreApi } from '../ipc/core-api';
+import { overSsh } from '../sessions/protocols';
 import { Sessions, type Pane } from '../sessions/sessions';
 import { AppStore } from '../state/app.store';
 import { Editors } from '../state/editors';
@@ -230,9 +232,20 @@ export class Actions {
       ];
     }
     return [
-      this.action('session-files', 'Ouvrir les fichiers de ce serveur', LucideFolderOpen, () =>
-        this.sessions.openFiles(pane.server().connection),
-      ),
+      ...(overSsh(pane.server().connection.protocol)
+        ? [
+            this.action(
+              'session-files',
+              'Ouvrir les fichiers de ce serveur',
+              LucideFolderOpen,
+              () => this.sessions.openFiles(pane.server().connection),
+            ),
+          ]
+        : [
+            this.action('send-break', 'Envoyer un signal Break', LucideZap, () =>
+              session.interrupt(),
+            ),
+          ]),
       ...(session.passwordPrompt()
         ? [
             this.action('send-password', 'Envoyer le mot de passe du coffre', LucideLock, () =>

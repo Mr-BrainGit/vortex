@@ -13,8 +13,10 @@ mod shell;
 pub use keys::{
     KeyInfo, KeyKind, LocalKey, describe, generate, local_keys, protect, public_key, read_key_file,
 };
-pub use link::{Context, Link, connect};
+pub use link::{Context, Link, Stream, connect, reach};
 #[cfg(all(test, unix))]
 pub use prompts::PasswordPrompt;
 pub use prompts::Prompts;
-pub use shell::{Backlog, End, Input, Options as TerminalOptions, Size, run as run_terminal};
+pub use shell::{
+    Backlog, Display, End, Input, Options as TerminalOptions, Size, charset, encode, run as run_terminal,
+};

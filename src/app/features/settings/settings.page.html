@@ -92,6 +92,23 @@
             />
           </div>
         </div>
+        <div class="form-group mt-3">
+          <div class="form-row">
+            <label for="telnet">Autoriser Telnet</label>
+            <input
+              #telnet
+              id="telnet"
+              type="checkbox"
+              aria-describedby="telnet-hint"
+              [checked]="settings.telnetEnabled"
+              (change)="store.updateSettings({ telnetEnabled: telnet.checked })"
+            />
+          </div>
+        </div>
+        <p id="telnet-hint" class="form-hint" [class.text-warn!]="settings.telnetEnabled">
+          Telnet ne chiffre rien : vos mots de passe peuvent être lus sur le réseau. Réservez-le à
+          du matériel ancien, sur un réseau de confiance.
+        </p>
         <p id="terminal-colors-hint" class="form-hint">
           Les couleurs s’ajoutent à chaque nouvelle session, sans modifier de fichier sur vos
           serveurs. Un shell qui a déjà les siennes les garde.

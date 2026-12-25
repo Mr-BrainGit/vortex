@@ -16,6 +16,7 @@ import {
   LucideSearch,
   LucideSend,
 } from '@lucide/angular';
+import { overSsh } from '../../core/sessions/protocols';
 import { Actions } from '../../core/actions/actions';
 import { Notices } from '../../core/errors/notices';
 import { place, type Divider } from '../../core/sessions/layout';
@@ -63,7 +64,7 @@ export interface PaneContext {
               [ngTemplateOutlet]="filesToolbar()"
               [ngTemplateOutletContext]="{ $implicit: pane }"
             />
-          } @else {
+          } @else if (overSsh(pane.server().connection.protocol)) {
             <button
               appButton
               type="button"
@@ -185,6 +186,7 @@ export interface PaneContext {
   `,
 })
 export class TerminalArea {
+  protected readonly overSsh = overSsh;
   protected readonly sessions = inject(Sessions);
   protected readonly actions = inject(Actions);
   private readonly native = inject(Native);

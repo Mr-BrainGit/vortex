@@ -66,7 +66,7 @@ impl Backlog {
 }
 
 /// Vers l'écran, en UTF-8 et au rythme de l'affichage.
-struct Display<'a> {
+pub struct Display<'a> {
     decoder: Decoder,
     backlog: &'a Backlog,
     sink: &'a dyn Sink,
@@ -74,9 +74,14 @@ struct Display<'a> {
     prompts: &'a Prompts,
 }
 
-impl Display<'_> {
+impl<'a> Display<'a> {
+    pub fn new(encoding: Encoding, backlog: &'a Backlog, sink: &'a dyn Sink, prompts: &'a Prompts) -> Self {
+        let decoder = charset(encoding).new_decoder();
+        Self { decoder, backlog, sink, watcher: Watcher::default(), prompts }
+    }
+
     /// `false` si plus personne n'écoute.
-    async fn show(&mut self, bytes: Vec<u8>) -> bool {
+    pub async fn show(&mut self, bytes: Vec<u8>) -> bool {
         let bytes = decode(&mut self.decoder, bytes);
         if self.watcher.follow(&bytes, self.prompts) {
             self.sink.event(SessionEvent::PasswordPrompt { prompt: None });
@@ -89,19 +94,25 @@ impl Display<'_> {
         listening
     }
 
+    /// Annonce la question que le serveur laisse en attente, s'il y en a une. Sinon, ne finit jamais.
+    pub async fn question(&mut self) {
+        if !self.watcher.waiting() {
+            return std::future::pending().await;
+        }
+        sleep(QUESTION_QUIET).await;
+        let prompt = self.watcher.announce(self.prompts);
+        self.sink.event(SessionEvent::PasswordPrompt { prompt });
+    }
+
     /// Prochain message du serveur. Annonce entre-temps la question qu'il laisse en attente.
     async fn next(&mut self, output: &mut ChannelReadHalf) -> Option<ChannelMsg> {
-        if self.watcher.waiting() {
+        loop {
             tokio::select! {
                 biased;
                 message = output.wait() => return message,
-                () = sleep(QUESTION_QUIET) => {
-                    let prompt = self.watcher.announce(self.prompts);
-                    self.sink.event(SessionEvent::PasswordPrompt { prompt });
-                }
+                () = self.question() => {}
             }
         }
-        output.wait().await
     }
 }
 
@@ -111,7 +122,7 @@ pub enum End {
     Lost,
 }
 
-fn charset(encoding: Encoding) -> &'static encoding_rs::Encoding {
+pub fn charset(encoding: Encoding) -> &'static encoding_rs::Encoding {
     match encoding {
         Encoding::Utf8 => encoding_rs::UTF_8,
         // Windows-1252 contient ISO 8859-1 et remplace ses caractères de contrôle inutilisés.
@@ -152,13 +163,7 @@ pub async fn run(
 
     let charset = charset(options.encoding);
     let startup = options.startup_command.map(|command| format!("{command}\n"));
-    let mut display = Display {
-        decoder: charset.new_decoder(),
-        backlog,
-        sink,
-        watcher: Watcher::default(),
-        prompts: options.prompts,
-    };
+    let mut display = Display::new(options.encoding, backlog, sink, options.prompts);
     let mut next = None;
     if let Some(shell) = options.colors {
         (early, next) = color(&mut output, &writer, &mut input, early, shell, &mut display).await;
@@ -339,7 +344,7 @@ fn decode(decoder: &mut Decoder, bytes: Vec<u8>) -> Vec<u8> {
 }
 
 /// Un caractère absent de l'encodage du serveur devient « ? ».
-fn encode(encoder: &mut Encoder, text: &str) -> Vec<u8> {
+pub fn encode(encoder: &mut Encoder, text: &str) -> Vec<u8> {
     if encoder.encoding() == encoding_rs::UTF_8 {
         return text.as_bytes().to_vec();
     }

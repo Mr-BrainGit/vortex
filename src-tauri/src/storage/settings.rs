@@ -72,6 +72,8 @@ pub struct AppSettings {
     pub terminal_colors: bool,
     /// Reconnecter après une coupure du réseau, jamais après une fermeture voulue.
     pub auto_reconnect: bool,
+    /// Telnet envoie tout en clair : il reste coupé tant que l'utilisateur ne l'autorise pas.
+    pub telnet_enabled: bool,
     /// Inactivité après laquelle le coffre se verrouille.
     pub vault_lock_minutes: u16,
     /// Durée de vie d'un secret copié dans le presse-papiers.
@@ -93,6 +95,7 @@ impl Default for AppSettings {
             terminal_renderer: TerminalRenderer::Auto,
             terminal_colors: true,
             auto_reconnect: true,
+            telnet_enabled: false,
             vault_lock_minutes: 10,
             clipboard_seconds: 30,
         }
@@ -116,6 +119,7 @@ pub struct SettingsPatch {
     pub terminal_renderer: Option<TerminalRenderer>,
     pub terminal_colors: Option<bool>,
     pub auto_reconnect: Option<bool>,
+    pub telnet_enabled: Option<bool>,
     pub vault_lock_minutes: Option<u16>,
     pub clipboard_seconds: Option<u16>,
 }
@@ -141,6 +145,7 @@ impl Database {
                 "terminal_renderer" => read(&value, &mut settings.terminal_renderer),
                 "terminal_colors" => read(&value, &mut settings.terminal_colors),
                 "auto_reconnect" => read(&value, &mut settings.auto_reconnect),
+                "telnet_enabled" => read(&value, &mut settings.telnet_enabled),
                 "vault_lock_minutes" => read(&value, &mut settings.vault_lock_minutes),
                 "clipboard_seconds" => read(&value, &mut settings.clipboard_seconds),
                 _ => {}
@@ -176,6 +181,7 @@ impl Database {
             write("terminal_renderer", patch.terminal_renderer.map(|v| serde_json::json!(v)))?;
             write("terminal_colors", patch.terminal_colors.map(Into::into))?;
             write("auto_reconnect", patch.auto_reconnect.map(Into::into))?;
+            write("telnet_enabled", patch.telnet_enabled.map(Into::into))?;
             write("vault_lock_minutes", patch.vault_lock_minutes.map(Into::into))?;
             write("clipboard_seconds", patch.clipboard_seconds.map(Into::into))?;
             transaction.commit()?;

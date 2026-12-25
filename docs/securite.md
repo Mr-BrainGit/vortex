@@ -14,6 +14,7 @@ développement. Ce n'est pas un audit indépendant : il en faudrait un avant un 
 | Injection SQL                       | Requêtes préparées partout                                                                 |
 | Page étrangère dans la fenêtre      | CSP stricte, et navigation limitée à l'interface livrée                                    |
 | Certificat TLS invalide             | Refusé. Seul l'outil d'inspection continue, sans échanger de données                       |
+| Protocole non chiffré               | Telnet désactivé par défaut, refusé par le cœur, puis signalé pendant toute la session     |
 | Fuite par les journaux              | Ni secret, ni adresse, ni nom d'utilisateur                                                |
 | Dépendance compromise ou vulnérable | Versions verrouillées, licences relues, bases OSV et npm consultées                        |
 
@@ -37,6 +38,7 @@ avec des milliers d'entrées abîmées, à chaque passage des tests.
   mémoire à coup sûr.
 - Le nom, la catégorie et l'utilisateur d'un secret ne sont pas chiffrés, comme vos connexions.
 - L'interface peut demander l'envoi d'un fichier local par son chemin, sauf ceux du dossier de Vortex.
+- Une session Telnet autorisée circule en clair : quiconque écoute le réseau peut la lire et la modifier.
 - Un gestionnaire d'historique du presse-papiers peut garder une copie d'un secret copié.
 - Les certificats d'autorité de `known_hosts` (`@cert-authority`) sont ignorés : la clé est alors demandée.
 - Si une future version modifie la base, la copie faite avant la migration garde l'ancienne clé chiffrée du coffre.

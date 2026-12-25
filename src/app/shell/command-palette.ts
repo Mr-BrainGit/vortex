@@ -112,7 +112,7 @@ export class CommandPalette {
         detail: [connection.host, path].filter(Boolean).join(', '),
         icon: serverIcon(connection.icon),
         run: () =>
-          connection.protocol === 'ssh'
+          connection.protocol !== 'sftp'
             ? this.libraryActions.connect([connection.id])
             : this.libraryActions.reveal(connection.id),
       }));

@@ -1,5 +1,6 @@
 //! Règles de saisie. Elles s'appliquent aussi aux fichiers importés.
 
+use super::SerialOptions;
 use crate::error::{AppError, AppResult};
 
 #[derive(Clone, Copy)]
@@ -45,6 +46,36 @@ pub fn host(value: &str) -> AppResult<String> {
     Ok(bare.to_owned())
 }
 
+/// Port série : `/dev/…` sous macOS et Linux, `COM3` sous Windows. Aucun autre fichier n'est accepté.
+pub fn serial_port(value: &str) -> AppResult<String> {
+    let value = required(value, "Le port série", Text::Line(200))?;
+    let named = |name: &str| {
+        !name.is_empty()
+            && name.split('/').all(|part| !matches!(part, "" | "." | ".."))
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '-' | '_' | ':' | '+'))
+    };
+    let windows = value
+        .strip_prefix("COM")
+        .is_some_and(|number| (1..=3).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_digit()));
+    if windows || value.strip_prefix("/dev/").is_some_and(named) {
+        return Ok(value);
+    }
+    Err(AppError::invalid("Ce port série n'est pas valide.")
+        .action("Choisissez-le dans la liste, ou saisissez un nom comme /dev/ttyUSB0 ou COM3."))
+}
+
+pub fn serial(options: &SerialOptions) -> AppResult<()> {
+    if !(50..=4_000_000).contains(&options.baud_rate) {
+        return Err(AppError::invalid("La vitesse doit être comprise entre 50 et 4 000 000 bauds."));
+    }
+    if !(5..=8).contains(&options.data_bits) || !(1..=2).contains(&options.stop_bits) {
+        return Err(AppError::invalid("Le format de la ligne série n'est pas valide."));
+    }
+    Ok(())
+}
+
 pub fn username(value: Option<&str>) -> AppResult<Option<String>> {
     let value = optional(value, "L'utilisateur", Text::Line(255))?;
     if value.as_deref().is_some_and(|v| v.starts_with('-') || v.contains(char::is_whitespace)) {
@@ -82,6 +113,19 @@ mod tests {
             ("café.example", "café.example"),
         ] {
             assert_eq!(host(given).unwrap(), kept);
+        }
+    }
+
+    #[test]
+    fn seul_un_port_serie_peut_etre_ouvert() {
+        for value in ["/dev/ttyUSB0", "/dev/cu.usbserial-1420", "/dev/serial/by-id/usb-FTDI_A:1-if00", "COM3"]
+        {
+            assert_eq!(serial_port(value).unwrap(), value);
+        }
+        for value in
+            ["/etc/passwd", "/dev/", "/dev/../etc/passwd", "/dev//x", "COM", "COM3a", "dev/tty", "/dev/a b"]
+        {
+            assert!(serial_port(value).is_err(), "{value}");
         }
     }
 

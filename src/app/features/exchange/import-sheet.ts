@@ -4,6 +4,7 @@ import { Notices } from '../../core/errors/notices';
 import type { ImportItem } from '../../core/ipc/bindings/ImportItem';
 import type { ImportPreview } from '../../core/ipc/bindings/ImportPreview';
 import { CoreApi } from '../../core/ipc/core-api';
+import { DEFAULT_PORT } from '../../core/sessions/protocols';
 import { LibraryStore } from '../../core/state/library.store';
 import { Button } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
@@ -60,7 +61,7 @@ export class ImportSheet {
 
   protected details({ connection }: ImportItem): string {
     const user = connection.username ? `${connection.username}@` : '';
-    return `${user}${connection.host}${connection.port === 22 ? '' : `, port ${connection.port}`}`;
+    return `${user}${connection.host}${connection.port === DEFAULT_PORT[connection.protocol] ? '' : `, port ${connection.port}`}`;
   }
 
   protected bastion(item: ImportItem): string {

@@ -2,7 +2,10 @@
 
 use std::collections::HashMap;
 
-use super::{AuthMethod, ConnectionDraft, Database, Encoding, FolderNode, Protocol, connections, folders};
+use super::{
+    AuthMethod, ConnectionDraft, Database, Encoding, FolderNode, Protocol, SerialOptions, connections,
+    folders,
+};
 use crate::error::{AppError, AppResult};
 
 /// Une étape du chemin, avec les valeurs héritées de son dossier.
@@ -24,8 +27,11 @@ pub struct Hop {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Route {
-    /// Jamais vide. Le dernier est le serveur demandé.
+    /// Jamais vide. Le dernier est le serveur demandé. Les autres, des bastions, parlent SSH.
     pub hops: Vec<Hop>,
+    /// Protocole du dernier.
+    pub protocol: Protocol,
+    pub serial: SerialOptions,
     pub encoding: Encoding,
     pub startup_command: Option<String>,
 }
@@ -49,6 +55,8 @@ impl Database {
         let connection = self.lock()?;
         let folders: HashMap<String, FolderNode> =
             folders::all(&connection)?.into_iter().map(|folder| (folder.id.clone(), folder)).collect();
+        let protocol = draft.protocol;
+        let serial = draft.options.serial.clone();
         let encoding = draft.options.encoding;
         let startup_command = draft.options.startup_command.clone();
         let mut visited: Vec<String> = id.map(str::to_owned).into_iter().collect();
@@ -58,7 +66,7 @@ impl Database {
         loop {
             let inherited = current.folder_id.as_ref().and_then(|id| folders.get(id)).map(|f| &f.inherited);
             let jump = current.jump_connection_id.clone().or_else(|| {
-                if current.options.direct {
+                if current.options.direct || current.protocol == Protocol::Serial {
                     return None;
                 }
                 // Le bastion d'un dossier peut y être rangé : il ne passe pas par lui-même.
@@ -95,11 +103,18 @@ impl Database {
                     .action("Vérifiez le bastion de la connexion et celui de son dossier."));
             }
             current = connections::get(&connection, &jump)?.draft;
+            if !current.protocol.is_ssh() {
+                return Err(AppError::invalid(format!(
+                    "« {} » sert de bastion, mais n'est pas un serveur SSH.",
+                    current.name
+                ))
+                .action("Choisissez un autre bastion."));
+            }
             current_id = Some(jump.clone());
             visited.push(jump);
         }
         hops.reverse();
-        Ok(Route { hops, encoding, startup_command })
+        Ok(Route { hops, protocol, serial, encoding, startup_command })
     }
 }
 

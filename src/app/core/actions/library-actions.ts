@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Notices } from '../errors/notices';
 import type { FolderNode } from '../ipc/bindings/FolderNode';
 import type { CoreApi } from '../ipc/core-api';
+import { hasTerminal, overSsh } from '../sessions/protocols';
 import { Sessions } from '../sessions/sessions';
 import { AppStore } from '../state/app.store';
 import { Editors } from '../state/editors';
@@ -190,12 +191,12 @@ export class LibraryActions {
       },
       {
         label: 'Ouvrir ses fichiers',
-        disabled: !single,
+        disabled: !single || !overSsh(first.protocol),
         run: () => this.openFiles(first.id),
       },
       {
         label: 'Ouvrir à côté du terminal actif',
-        disabled: !single || !beside || first.protocol !== 'ssh',
+        disabled: !single || !beside || !hasTerminal(first.protocol),
         run: () => this.sessions.split('row', first),
       },
       'separator',

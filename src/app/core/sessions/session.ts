@@ -131,6 +131,11 @@ export class Session {
     }
   }
 
+  /** Signal Break, compris par les équipements réseau pendant leur démarrage. */
+  interrupt(): void {
+    if (this.status() === 'connected') this.quietly(this.options.api.breakSession(this.handle));
+  }
+
   attach(view: TerminalView): void {
     this.view = view;
     const { waiting } = this;

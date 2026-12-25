@@ -22,6 +22,10 @@ terminalColors: boolean,
  */
 autoReconnect: boolean, 
 /**
+ * Telnet envoie tout en clair : il reste coupé tant que l'utilisateur ne l'autorise pas.
+ */
+telnetEnabled: boolean, 
+/**
  * Inactivité après laquelle le coffre se verrouille.
  */
 vaultLockMinutes: number, 

@@ -9,8 +9,10 @@ import type { ProbeOutcome } from '../../core/ipc/bindings/ProbeOutcome';
 import type { Protocol } from '../../core/ipc/bindings/Protocol';
 import { CoreApi } from '../../core/ipc/core-api';
 import { LibraryActions } from '../../core/actions/library-actions';
+import { AppStore } from '../../core/state/app.store';
 import { VaultStore } from '../../core/state/vault.store';
 import { LibraryStore } from '../../core/state/library.store';
+import { DEFAULT_PORT, overSsh } from '../../core/sessions/protocols';
 import { Session } from '../../core/sessions/session';
 import { AUTH_METHODS, COLORS, ICON_CHOICES, type Choice } from '../../shared/look';
 import { HostKeyChanged } from '../../shared/session/host-key-changed';
@@ -20,11 +22,13 @@ import { Segmented } from '../../shared/ui/segmented';
 import { Select } from '../../shared/ui/select';
 import { Sheet } from '../../shared/ui/sheet';
 import { VaultGate } from '../../shared/vault/vault-gate';
+import { SerialFields } from './serial-fields';
 
 const PROBE: Readonly<Record<ProbeOutcome, string>> = {
   reachable: 'Le serveur répond sur ce port. L’identification n’est pas testée.',
   name_not_found: 'Ce nom d’hôte est introuvable. Vérifiez son orthographe ou votre DNS.',
-  refused: 'Le serveur répond, mais refuse ce port. Vérifiez le port et le service SSH.',
+  refused:
+    'Le serveur répond, mais refuse ce port. Vérifiez le port, et que le service est démarré.',
   timed_out: 'Aucune réponse dans le délai. Vérifiez l’adresse, le VPN ou le pare-feu.',
   unreachable: 'Le serveur est injoignable depuis ce réseau.',
 };
@@ -47,6 +51,7 @@ const NEW: ConnectionDraft = {
     startupCommand: null,
     direct: false,
     legacyAlgorithms: false,
+    serial: { baudRate: 9600, dataBits: 8, parity: 'none', stopBits: 1, flowControl: 'none' },
   },
   tags: [],
   description: null,
@@ -63,6 +68,7 @@ const NEW: ConnectionDraft = {
     LucideTriangleAlert,
     Segmented,
     Select,
+    SerialFields,
     SessionPrompt,
     Sheet,
     VaultGate,
@@ -71,6 +77,7 @@ const NEW: ConnectionDraft = {
 })
 export class ConnectionEditor {
   private readonly api = inject(CoreApi);
+  private readonly app = inject(AppStore);
   private readonly library = inject(LibraryStore);
   private readonly actions = inject(LibraryActions);
   protected readonly vault = inject(VaultStore);
@@ -82,6 +89,8 @@ export class ConnectionEditor {
   protected readonly protocols: readonly Choice<Protocol>[] = [
     { value: 'ssh', label: 'SSH' },
     { value: 'sftp', label: 'SFTP' },
+    { value: 'telnet', label: 'Telnet' },
+    { value: 'serial', label: 'Port série' },
   ];
   protected readonly methods: readonly Choice<AuthMethod>[] = [
     ...AUTH_METHODS,
@@ -110,6 +119,9 @@ export class ConnectionEditor {
     return draft;
   });
   protected readonly draft = computed(() => this.edited() ?? this.original());
+  protected readonly ssh = computed(() => overSsh(this.draft().protocol));
+  protected readonly serial = computed(() => this.draft().protocol === 'serial');
+  protected readonly telnetEnabled = computed(() => this.app.settings()?.telnetEnabled ?? false);
 
   protected readonly folders = computed(() =>
     this.library
@@ -119,7 +131,7 @@ export class ConnectionEditor {
   protected readonly bastions = computed(() =>
     this.library
       .connections()
-      .filter(({ id, protocol }) => id !== this.id() && protocol === 'ssh')
+      .filter(({ id, protocol }) => id !== this.id() && overSsh(protocol))
       .map(({ id, name, host }) => ({ value: id, label: `${name} (${host})` })),
   );
   /** Valeurs données par le dossier choisi. */
@@ -170,6 +182,20 @@ export class ConnectionEditor {
     inject(DestroyRef).onDestroy(() => this.test()?.close());
   }
 
+  protected setProtocol(protocol: Protocol): void {
+    const { protocol: before, port, host } = this.draft();
+    if (protocol === before) return;
+    // Le nom d'un port série n'est pas celui d'un serveur.
+    const kept = protocol === 'serial' || before === 'serial' ? '' : host;
+    this.patch({
+      protocol,
+      host: kept,
+      port: port === DEFAULT_PORT[before] ? DEFAULT_PORT[protocol] : port,
+      ...(overSsh(protocol) ? {} : { authMethod: 'ask', username: null }),
+      ...(overSsh(before) || !overSsh(protocol) ? {} : { authMethod: 'password' }),
+    });
+  }
+
   protected setJump(value: string | null): void {
     const direct = value === this.direct;
     this.patch({
@@ -204,7 +230,8 @@ export class ConnectionEditor {
 
   protected readonly blocked = computed(() => {
     const { name, host, port, options } = this.draft();
-    return !name.trim() || !host.trim() || !port || !options.timeoutSeconds;
+    if (!name.trim() || !host.trim()) return true;
+    return this.serial() ? !options.serial.baudRate : !port || !options.timeoutSeconds;
   });
 
   protected patch(change: Partial<ConnectionDraft>): void {

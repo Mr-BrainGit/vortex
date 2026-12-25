@@ -33,6 +33,8 @@ const COMMANDS: &[&str] = &[
     "session_write",
     "sessions_broadcast",
     "session_resize",
+    "session_break",
+    "serial_ports",
     "session_acknowledge",
     "session_close",
     "monitor_commands",
