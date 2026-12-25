@@ -1,0 +1,152 @@
+use std::sync::Arc;
+
+use serde::Deserialize;
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::{AppHandle, Manager, State};
+use ts_rs::TS;
+
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::sessions::{Purpose, Request};
+use crate::ssh::dialogue::{Answer, SessionEvent, Sink};
+use crate::ssh::{Context, Size};
+use crate::state::AppState;
+use crate::storage::{ConnectionDraft, Protocol, SessionRecord};
+
+/// Une saisie plus longue vient d'un collage : l'interface la découpe.
+const MAX_INPUT: usize = 1024 * 1024;
+
+/// Dimensions du terminal, en caractères.
+#[derive(Debug, Clone, Copy, Deserialize, TS)]
+#[ts(export)]
+pub struct TerminalSize {
+    columns: u16,
+    rows: u16,
+}
+
+impl From<TerminalSize> for Size {
+    fn from(size: TerminalSize) -> Self {
+        Self { columns: size.columns.clamp(2, 1000), rows: size.rows.clamp(1, 1000) }
+    }
+}
+
+/// Un seul canal ordonné : les événements en JSON, la sortie du terminal en octets.
+pub(super) struct ChannelSink(pub(super) Channel<InvokeResponseBody>);
+
+impl Sink for ChannelSink {
+    fn event(&self, event: SessionEvent) -> bool {
+        serde_json::to_string(&event).is_ok_and(|json| self.0.send(InvokeResponseBody::Json(json)).is_ok())
+    }
+
+    fn output(&self, bytes: Vec<u8>) -> bool {
+        self.0.send(InvokeResponseBody::Raw(bytes)).is_ok()
+    }
+}
+
+pub(super) fn context(app: &AppHandle, state: &AppState) -> AppResult<Context> {
+    let home = app.path().home_dir().map_err(|_| {
+        AppError::new(ErrorCode::StorageUnavailable, "Votre dossier personnel est introuvable.")
+    })?;
+    Ok(Context { database: state.database()?.clone(), home, secrets: state.vault()?.clone() })
+}
+
+/// `share` : session ouverte vers le même serveur, dont la connexion est réutilisée.
+#[tauri::command]
+pub async fn session_open(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    connection_id: String,
+    share: Option<String>,
+    size: TerminalSize,
+    channel: Channel<InvokeResponseBody>,
+) -> AppResult<()> {
+    let database = state.database()?;
+    if database.protocol(&connection_id)? != Protocol::Ssh {
+        return Err(AppError::invalid("Cette connexion SFTP n'ouvre pas de terminal.")
+            .action("Ouvrez plutôt ses fichiers."));
+    }
+    let route = database.route(&connection_id)?;
+    let purpose = Purpose::Terminal { connection_id, share };
+    let request = Request { id, route, purpose, size: size.into() };
+    state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
+}
+
+/// Essaie une connexion en cours de saisie, identification comprise, sans ouvrir de terminal.
+#[tauri::command]
+pub async fn session_test(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    connection_id: Option<String>,
+    draft: ConnectionDraft,
+    channel: Channel<InvokeResponseBody>,
+) -> AppResult<()> {
+    let route = state.database()?.draft_route(connection_id.as_deref(), draft)?;
+    let request = Request { id, route, purpose: Purpose::Test, size: Size { columns: 80, rows: 24 } };
+    state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
+}
+
+#[tauri::command]
+pub fn session_answer(
+    state: State<'_, AppState>,
+    id: String,
+    question: u32,
+    answer: Answer,
+) -> AppResult<()> {
+    state.sessions.answer(&id, question, answer)
+}
+
+#[tauri::command]
+pub fn session_write(state: State<'_, AppState>, id: String, data: String) -> AppResult<()> {
+    if data.len() > MAX_INPUT {
+        return Err(AppError::invalid("Ce texte est trop long pour être envoyé d'un coup."));
+    }
+    state.sessions.write(&id, data)
+}
+
+/// Même commande pour plusieurs terminaux. L'interface l'a montrée avec ses destinataires avant l'envoi.
+/// Rend les sessions qui n'ont rien reçu, car fermées entre-temps.
+#[tauri::command]
+pub fn sessions_broadcast(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    command: String,
+) -> AppResult<Vec<String>> {
+    let command = command.trim();
+    // Un retour à la ligne caché exécuterait autre chose que ce qui a été relu.
+    if command.is_empty() || command.len() > 4096 || command.chars().any(char::is_control) {
+        return Err(AppError::invalid("La commande doit tenir sur une seule ligne, sans caractère spécial."));
+    }
+    tracing::info!(count = ids.len(), "envoi groupé");
+    Ok(ids.into_iter().filter(|id| state.sessions.write(id, format!("{command}\r")).is_err()).collect())
+}
+
+#[tauri::command]
+pub fn session_resize(state: State<'_, AppState>, id: String, size: TerminalSize) -> AppResult<()> {
+    state.sessions.resize(&id, size.into())
+}
+
+#[tauri::command]
+pub fn session_acknowledge(state: State<'_, AppState>, id: String, bytes: usize) {
+    state.sessions.acknowledge(&id, bytes);
+}
+
+#[tauri::command]
+pub fn session_close(state: State<'_, AppState>, id: String) {
+    state.sessions.close(&id);
+}
+
+#[tauri::command(async)]
+pub fn host_key_replace(state: State<'_, AppState>, id: String, fingerprint: String) -> AppResult<()> {
+    state.sessions.replace_host_key(&id, &fingerprint, state.database()?)
+}
+
+#[tauri::command(async)]
+pub fn session_history_get(state: State<'_, AppState>) -> AppResult<Vec<SessionRecord>> {
+    state.database()?.session_history()
+}
+
+#[tauri::command(async)]
+pub fn session_history_clear(state: State<'_, AppState>) -> AppResult<()> {
+    state.database()?.clear_session_history()
+}
