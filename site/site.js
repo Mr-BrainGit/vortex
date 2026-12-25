@@ -2,26 +2,22 @@
 
 /* Liens : tout vient de config.js. */
 {
-  const { depot = '', telechargements = {} } = window.VORTEX ?? {};
+  const { depot = '', version = '', fichiers = {} } = window.VORTEX ?? {};
   const base = depot.trim().replace(/\/+$/, '');
+  const attendre = (lien) => {
+    lien.setAttribute('aria-disabled', 'true');
+    lien.append(' (bientôt)');
+  };
   for (const lien of document.querySelectorAll('[data-github]')) {
-    if (base) lien.href = base;
-    else {
-      lien.setAttribute('aria-disabled', 'true');
-      lien.append(lien.classList.contains('bouton') || lien.classList.contains('lien-github') ? ' (bientôt)' : ', bientôt en ligne');
-    }
+    if (base) lien.href = base + lien.dataset.github;
+    else attendre(lien);
   }
-  const noms = { macos: 'macOS', windows: 'Windows', linux: 'Linux' };
-  for (const bouton of document.querySelectorAll('[data-telecharger]')) {
-    const systeme = bouton.dataset.telecharger;
-    const choix = telechargements[systeme];
-    const adresse = typeof choix === 'string' ? choix : choix && base ? `${base}/releases/latest` : '';
-    if (adresse) {
-      bouton.href = adresse;
-      bouton.textContent = `Télécharger pour ${noms[systeme]}`;
-      bouton.closest('li').querySelector('[data-attente]')?.remove();
-    } else bouton.setAttribute('aria-disabled', 'true');
+  for (const lien of document.querySelectorAll('[data-fichier]')) {
+    const nom = fichiers[lien.dataset.fichier];
+    if (base && version && nom) lien.href = `${base}/releases/download/v${version}/${nom.replaceAll('{version}', version)}`;
+    else attendre(lien);
   }
+  document.querySelector('[data-version]').textContent = version;
 }
 
 /* Mise en mouvement. */

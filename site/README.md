@@ -2,10 +2,10 @@
 
 Page statique, sans dépendance ni étape de construction. Ouvrir `index.html` suffit pour la voir.
 
-## Ajouter le lien GitHub et les téléchargements
+## Changer de version
 
-Tout se règle dans `config.js` : l'adresse du dépôt, et les systèmes dont l'installateur est publié.
-Les boutons mènent alors à la dernière version publiée dans les « Releases » du dépôt.
+Tout se règle dans `config.js` : l'adresse du dépôt, la version publiée et le nom des installateurs.
+Après chaque publication, changer `version`.
 
 ## Fichiers
 

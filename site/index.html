@@ -192,27 +192,39 @@
   <div class="anneaux" aria-hidden="true"></div>
   <div class="bloc">
     <h2>Installez Vortex.</h2>
+    <p class="chapeau">Ces installateurs ne sont pas encore signés : votre système affichera un avertissement à la première ouverture.</p>
     <ul class="systemes">
-      <li data-systeme="macos">
-        <div><h3>macOS</h3><p>Pour les Mac à puce Apple. L’application n’est pas encore signée : macOS bloque le premier lancement, à autoriser dans Réglages Système, Confidentialité et sécurité.</p></div>
-        <a class="bouton" data-telecharger="macos">Bientôt disponible</a>
+      <li>
+        <div>
+          <h3>macOS</h3>
+          <p>macOS 13.3 ou plus récent, Mac Apple et Intel. Essayez d’ouvrir Vortex, puis choisissez « Ouvrir quand même » dans Réglages Système, Confidentialité et sécurité.</p>
+        </div>
+        <a class="bouton" data-fichier="macos">Télécharger pour macOS</a>
       </li>
-      <li data-systeme="windows">
-        <div><h3>Windows</h3><p><span data-attente>Installateur en préparation. </span>Vortex n’a pas encore été essayé sur un PC Windows.</p></div>
-        <a class="bouton" data-telecharger="windows">Bientôt disponible</a>
+      <li>
+        <div>
+          <h3>Windows</h3>
+          <p>Windows 10 ou 11, 64 bits. À l’avertissement, choisissez « Informations complémentaires », puis « Exécuter quand même ». Vortex s’installe et s’ouvre lors de tests automatiques, mais personne ne l’a encore essayé sur un PC.</p>
+          <p class="autres"><a data-fichier="windows-msi">Version .msi, pour les administrateurs</a></p>
+        </div>
+        <a class="bouton" data-fichier="windows">Télécharger pour Windows</a>
       </li>
-      <li data-systeme="linux">
-        <div><h3>Linux</h3><p data-attente>Installateur en préparation.</p></div>
-        <a class="bouton" data-telecharger="linux">Bientôt disponible</a>
+      <li>
+        <div>
+          <h3>Linux</h3>
+          <p>Ubuntu 22.04, Debian 12 ou plus récent, 64 bits. Vérifié surtout par des tests automatiques.</p>
+          <p class="autres"><a data-fichier="linux-rpm">Fedora (.rpm)</a><a data-fichier="linux-appimage">Autres Linux (.AppImage, 88 Mo)</a></p>
+        </div>
+        <a class="bouton" data-fichier="linux-deb">Télécharger pour Linux</a>
       </li>
     </ul>
-    <p class="code">Le code, les versions et le suivi des problèmes : <a data-github>le dépôt GitHub</a></p>
+    <p class="code"><a data-github="/blob/master/docs/guide.md">Guide d’utilisation</a><a data-github="/releases">Toutes les versions et empreintes SHA-256</a><a data-github>Code source</a></p>
   </div>
 </section>
 </main>
 
 <footer>
-  <p>Vortex 0.1.0</p>
+  <p>Vortex <span data-version></span></p>
   <p>Les serveurs visibles sur les captures sont fictifs.</p>
 </footer>
 </body>
