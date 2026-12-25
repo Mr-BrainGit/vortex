@@ -104,7 +104,7 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   partirait sinon en direct sans prévenir.
 - **Glisser-déposer au pointeur.** Celui du navigateur gênerait, sous Windows, le dépôt de fichiers prévu pour SFTP.
 - **Dépendances de la phase 3.** `@angular/cdk` (liste virtuelle), `uuid`, et les greffons officiels Tauri `dialog`
-  et `clipboard-manager`, ce dernier limité à l'écriture. Toutes sous licence MIT ou Apache-2.0.
+  et `clipboard-manager`, ce dernier limité au texte, pour copier et coller dans le terminal. Toutes sous licence MIT ou Apache-2.0.
 - **SSH par `russh`.** Bibliothèque Rust, sans programme externe ni ligne de commande à échapper. `Cargo.toml` n'active
   que `ring` pour la cryptographie. Un panneau divisé partage le lien et l'identification du premier.
 - **Clés d'hôte.** Une clé inconnue est montrée avant tout envoi. Une clé changée bloque la connexion ; la remplacer

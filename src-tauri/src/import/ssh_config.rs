@@ -9,6 +9,8 @@ use crate::error::AppResult;
 use crate::storage::{AuthMethod, ImportPreview, SkippedEntry};
 
 const MAX_INCLUDE_DEPTH: usize = 16;
+/// Un fichier qui s'inclut plusieurs fois lui-même serait sinon relu des milliards de fois.
+const MAX_INCLUDES: usize = 512;
 /// Sans équivalent dans Vortex pour l'instant : l'aperçu les signale au lieu de les perdre en silence.
 const REPORTED: [&str; 6] =
     ["proxycommand", "localforward", "remoteforward", "dynamicforward", "certificatefile", "forwardagent"];
@@ -32,6 +34,7 @@ struct Config {
     directives: Vec<Directive>,
     aliases: Vec<String>,
     has_match: bool,
+    includes: usize,
 }
 
 pub fn parse(path: &Path, home: &Path) -> AppResult<ImportPreview> {
@@ -67,6 +70,10 @@ impl Config {
                     let mut conditions = outer.to_vec();
                     conditions.push(condition.clone());
                     for file in words.iter().flat_map(|word| expand(word, home)) {
+                        if self.includes >= MAX_INCLUDES {
+                            break;
+                        }
+                        self.includes += 1;
                         // Comme OpenSSH, un fichier inclus illisible est ignoré.
                         if let Ok(bytes) = read(&file) {
                             self.read(&String::from_utf8_lossy(&bytes), home, &conditions, depth + 1);
@@ -389,5 +396,22 @@ Host *
         ] {
             assert_eq!(wildcard(pattern, text), expected, "{pattern} {text}");
         }
+    }
+
+    #[test]
+    fn une_configuration_abimee_ne_fait_rien_planter() {
+        let sample =
+            "Host a b*\n HostName \"a.exemple\"\n User=x\n Port 2222\n ProxyJump u@[::1]:22,j\nHost j\n";
+        crate::hostile::feed(sample, |text| {
+            let mut config = Config::default();
+            config.read(text, Path::new("/absent"), &[], 0);
+            drop(config.preview());
+        });
+    }
+
+    #[test]
+    fn un_fichier_qui_s_inclut_en_boucle_est_lu_sans_attendre() {
+        let text = format!("{}Host a\n HostName a.exemple\n", "Include config\n".repeat(20));
+        assert_eq!(preview(&[("config", &text)]).items.len(), 1);
     }
 }

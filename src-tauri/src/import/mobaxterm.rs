@@ -157,4 +157,10 @@ Autre=#109#0%ignore%22%x\r
         assert_eq!(decode(b"Pr\xe9prod \x80"), "Préprod €");
         assert_eq!(decode("Préprod €".as_bytes()), "Préprod €");
     }
+
+    #[test]
+    fn un_export_abime_ne_fait_rien_planter() {
+        let sample = "[Bookmarks_1]\nSubRep=Prod\\Web\nweb=#109#0%web.exemple%22%deploy%%-1%-1%%jump.exemple%22%x%0%0%";
+        crate::hostile::feed(sample, |text| drop(parse(&decode(text.as_bytes()))));
+    }
 }

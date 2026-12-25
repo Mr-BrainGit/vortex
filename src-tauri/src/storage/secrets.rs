@@ -108,7 +108,8 @@ impl Database {
     }
 
     pub fn update_vault(&self, meta: &VaultMeta) -> AppResult<()> {
-        self.lock()?.execute(
+        let connection = self.lock()?;
+        connection.execute(
             "UPDATE vault_meta SET memory_kib = ?1, iterations = ?2, lanes = ?3, salt = ?4, wrapped_key = ?5,
                recovery_key = ?6, updated_at = ?7",
             params![
@@ -121,6 +122,8 @@ impl Database {
                 now()
             ],
         )?;
+        // L'ancienne clé, qu'un ancien mot de passe ouvrirait encore, ne reste pas dans le journal de SQLite.
+        connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
         Ok(())
     }
 

@@ -337,4 +337,16 @@ mod tests {
         );
         assert_eq!(reading, Reading::default());
     }
+
+    #[test]
+    fn une_reponse_abimee_ne_fait_rien_planter() {
+        let sample = ":system\nLinux 6\n:cpu\ncpu  100 0 50 800 50\ncpu0 1 2 3 4 5\n:memory\nMemTotal: 33 kB\nMemAvailable: 1 kB\n\
+                      :load\n0.6 0.5 0.4 1/3 4\n:uptime\n1.5 1.0\n:links\neth0 up\n:addresses\n2: eth0 inet 192.0.2.1/24\n\
+                      :traffic\n a\n b\n eth0: 1 2 3 4 5 6 7 8 9 10\n:disks\nF 1024 U A C M\n/dev/a 10 5 5 50% /\n";
+        let mac = ":system\nDarwin 25\n:top\nCPU usage: 3.0% user, 7.0% sys, 90.0% idle\n:memsize\n17\n:vmstat\n\
+                   (page size of 16384 bytes)\nPages wired down: 6.\n:boot\n{ sec = 1000, usec = 5 }\n4600\n\
+                   :netstat\nName\nen0 1500 <Link#4> a:b 1 0 100 1 0 100 0\nen0 1500 192 192.0.2.1 1 - 1 1 - 1 -\n";
+        crate::hostile::feed(sample, |text| drop(Reading::parse(text)));
+        crate::hostile::feed(mac, |text| drop(Reading::parse(text)));
+    }
 }

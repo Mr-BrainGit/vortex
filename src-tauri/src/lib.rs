@@ -2,6 +2,8 @@
 
 mod commands;
 mod error;
+#[cfg(test)]
+mod hostile;
 mod import;
 mod monitor;
 mod network;
@@ -36,6 +38,7 @@ pub fn run() -> tauri::Result<()> {
             }
         }))
         .plugin(window_state)
+        .plugin(system::navigation::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {

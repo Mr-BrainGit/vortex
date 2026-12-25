@@ -39,9 +39,14 @@ fn windows_name(name: &str) -> AppResult<&str> {
     }
     let stem = name.split('.').next().unwrap_or(name).trim_end().to_ascii_uppercase();
     let numbered = |prefix: &str| {
-        stem.strip_prefix(prefix).is_some_and(|rest| rest.len() == 1 && rest.as_bytes()[0].is_ascii_digit())
+        stem.strip_prefix(prefix).is_some_and(|rest| {
+            matches!(rest, "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+        })
     };
-    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered("COM") || numbered("LPT") {
+    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$")
+        || numbered("COM")
+        || numbered("LPT")
+    {
         return Err(refused(name, "est réservé par Windows."));
     }
     Ok(name)
@@ -106,6 +111,7 @@ mod tests {
         for name in ["a:b", "..\\x", "nul", "COM1.txt", "fin.", "fin ", "a?"] {
             assert!(windows_name(name).is_err(), "{name:?}");
         }
+        assert!(windows_name("COM¹.txt").is_err());
         for name in ["console.txt", "com10", "a.b"] {
             assert!(windows_name(name).is_ok(), "{name:?}");
         }
@@ -120,5 +126,13 @@ mod tests {
         assert_eq!(numbered("rapport.txt", 2), "rapport 2.txt");
         assert_eq!(numbered("a.tar.gz", 3), "a 3.tar.gz");
         assert_eq!((numbered(".env", 2), numbered("dist", 2)), (".env 2".into(), "dist 2".into()));
+    }
+
+    #[test]
+    fn un_nom_hostile_ne_fait_rien_planter() {
+        crate::hostile::feed("/srv/../archive.tar.gz", |text| {
+            let _ = (windows_name(text), remote_name(text), remote_path(text));
+            let _ = (numbered(text, 2), parent(text), name_of(text));
+        });
     }
 }

@@ -223,4 +223,11 @@ mod tests {
         assert!(wildcard(b"*a*b?", b"xxaxxbc"));
         assert!(!wildcard("*a".repeat(60).as_bytes(), "a".repeat(59).as_bytes()));
     }
+
+    #[test]
+    fn un_known_hosts_abime_ne_fait_rien_planter() {
+        let sample = "@revoked *.exemple,!b ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ\n\
+                      |1|c2Vs|aGFjaGU= ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ x";
+        crate::hostile::feed(sample, |text| drop(KnownKeys::parse(text, "a.exemple", 2222)));
+    }
 }

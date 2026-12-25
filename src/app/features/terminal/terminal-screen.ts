@@ -121,6 +121,8 @@ export class TerminalScreen implements TerminalView {
     // Sous macOS, Option sert à composer des caractères comme « | » ou « \\ ».
     macOptionIsMeta: false,
     rightClickSelectsWord: false,
+    // Un serveur peut cacher une adresse derrière un texte (OSC 8) : Vortex ne l'ouvre pas.
+    linkHandler: { activate: () => undefined },
   });
   private readonly fit = new FitAddon();
   private readonly finder = new SearchAddon();

@@ -245,3 +245,22 @@ fn une_cle_ssh_est_verifiee_et_sa_cle_publique_retenue() {
     let content = vault.content(&id, None).unwrap();
     assert_eq!((content.value.expose(), content.passphrase), (text.as_str(), Some(phrase)));
 }
+
+#[test]
+fn l_ancienne_cle_et_les_secrets_supprimes_quittent_les_fichiers() {
+    let folder = tempfile::tempdir().unwrap();
+    let database = Arc::new(Database::open(&folder.path().join("vortex.db")).unwrap());
+    let vault = Vault::new(database.clone(), || {});
+    vault.create(&secret(PASSWORD)).unwrap();
+    let id = vault.save(None, draft("web", "s3cret")).unwrap();
+    let old = database.vault_meta().unwrap().unwrap().wrapped_key;
+    let sealed = database.sealed(&id, None).unwrap().1;
+    let present = |wanted: &[u8]| {
+        let files = std::fs::read_dir(folder.path()).unwrap().map(|file| std::fs::read(file.unwrap().path()));
+        files.map(Result::unwrap).any(|bytes| bytes.windows(wanted.len()).any(|part| part == wanted))
+    };
+    assert!(present(&old) && present(&sealed));
+    vault.delete(&id).unwrap();
+    vault.change_password(&secret(PASSWORD), &secret("un autre mot de passe")).unwrap();
+    assert!(!present(&old) && !present(&sealed));
+}

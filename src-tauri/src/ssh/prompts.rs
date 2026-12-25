@@ -197,4 +197,15 @@ mod tests {
         assert!(watcher.follow(b"\r\nsudo: timed out\r\n$ ", &prompts));
         assert!(!prompts.take(second.id));
     }
+
+    #[test]
+    fn une_sortie_abimee_ne_fait_rien_planter() {
+        let prompts = Prompts::default();
+        let mut watcher = Watcher::default();
+        crate::hostile::feed("\x1b[31m[sudo]\x1b[0m Mot de passe de « deploy » : ", |text| {
+            watcher.follow(text.as_bytes(), &prompts);
+            watcher.announce(&prompts);
+            crate::ssh::colors::at_prompt(text.as_bytes());
+        });
+    }
 }

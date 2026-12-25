@@ -98,6 +98,8 @@ impl Database {
 fn configure(connection: &Connection) -> AppResult<()> {
     connection.pragma_update(None, "foreign_keys", "ON")?;
     connection.pragma_update(None, "trusted_schema", "OFF")?;
+    // Ce qui est supprimé est aussi effacé du fichier.
+    connection.pragma_update(None, "secure_delete", "ON")?;
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
     Ok(())
 }
@@ -111,9 +113,10 @@ pub(crate) fn private_directory(path: &Path) -> AppResult<()> {
 /// Fichier que seul son propriétaire peut lire. Écrit à côté puis renommé : un échec ne laisse pas un
 /// contenu à moitié écrit.
 pub(crate) fn private_file(path: &Path, content: &[u8]) -> AppResult<()> {
-    let temporary = path.with_extension("vortex-tmp");
+    // Nom imprévisible et fichier neuf : dans un dossier partagé, un lien posé d'avance recevrait le contenu.
+    let temporary = path.with_file_name(format!(".{}.vortex", uuid::Uuid::new_v4().simple()));
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let written = options.open(&temporary).and_then(|mut file| {
