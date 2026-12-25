@@ -1,0 +1,389 @@
+<app-sheet
+  [heading]="id() ? 'Modifier la connexion' : 'Nouvelle connexion'"
+  [width]="820"
+  [busy]="busy()"
+  [blocked]="blocked()"
+  [dirty]="edited() !== null"
+  [failure]="failure()"
+  (submitted)="save()"
+  (closed)="closed.emit()"
+>
+  @let connection = draft();
+  <div class="mb-4 flex justify-center win:justify-start">
+    <app-segmented
+      label="Protocole"
+      [choices]="protocols"
+      [value]="connection.protocol"
+      (picked)="patch({ protocol: $event })"
+    />
+  </div>
+  <div class="grid grid-cols-2 gap-5">
+    <div class="flex flex-col gap-4">
+      <section aria-labelledby="editor-server">
+        <h2 id="editor-server" class="form-title">Serveur</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="name">Nom</label>
+            <input
+              #name
+              id="name"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="120"
+              [value]="connection.name"
+              (input)="patch({ name: name.value })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="folder">Dossier</label>
+            <app-select
+              fieldId="folder"
+              none="Aucun"
+              [choices]="folders()"
+              [value]="connection.folderId"
+              (picked)="patch({ folderId: $event })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="host">Hôte</label>
+            <input
+              #host
+              id="host"
+              class="font-mono"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="253"
+              placeholder="Nom ou adresse IP"
+              [value]="connection.host"
+              (input)="patch({ host: host.value })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="port">Port</label>
+            <input
+              #port
+              id="port"
+              type="number"
+              min="1"
+              max="65535"
+              step="1"
+              required
+              class="font-mono"
+              [value]="connection.port || ''"
+              [attr.aria-invalid]="!connection.port"
+              (change)="patch({ port: number(port) })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="username">Utilisateur</label>
+            <input
+              #username
+              id="username"
+              class="font-mono"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="255"
+              [placeholder]="inherited()?.username?.value ?? 'Demandé à la connexion'"
+              [value]="connection.username ?? ''"
+              (input)="patch({ username: username.value || null })"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="editor-auth">
+        <h2 id="editor-auth" class="form-title">Authentification</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="method">Méthode</label>
+            <app-select
+              fieldId="method"
+              [choices]="methods"
+              [value]="connection.authMethod"
+              (picked)="patch({ authMethod: $event ?? 'ask' })"
+            />
+          </div>
+          @if (connection.authMethod === 'password' || connection.authMethod === 'key') {
+            <div class="form-row">
+              <label for="login-secret">Coffre</label>
+              <app-select
+                fieldId="login-secret"
+                [none]="connection.authMethod === 'key' ? 'Aucun' : 'Demander à chaque connexion'"
+                [choices]="loginSecrets()"
+                [value]="password() === null ? connection.loginSecretId : typing"
+                (picked)="setLogin($event)"
+              />
+            </div>
+          }
+          @if (password() !== null) {
+            <div class="form-row">
+              <label for="new-password">Mot de passe</label>
+              <input
+                #typed
+                id="new-password"
+                type="password"
+                class="font-mono"
+                autocomplete="off"
+                [value]="password()"
+                (input)="password.set(typed.value)"
+              />
+            </div>
+          }
+          @if (connection.authMethod === 'key' && !usesVaultKey()) {
+            <div class="form-row">
+              <label for="key">Clé privée</label>
+              <span class="flex min-w-0 items-center gap-2">
+                <input
+                  #key
+                  id="key"
+                  class="font-mono"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [placeholder]="inherited()?.keyPath?.value ?? 'Celle de ~/.ssh'"
+                  [value]="connection.options.keyPath ?? ''"
+                  (input)="option({ keyPath: key.value || null })"
+                />
+                <button appButton type="button" (click)="pickKey()">Choisir…</button>
+              </span>
+            </div>
+          }
+          <div class="form-row">
+            <label for="sudo-secret">sudo</label>
+            <app-select
+              fieldId="sudo-secret"
+              [none]="
+                connection.authMethod === 'password'
+                  ? 'Le même mot de passe'
+                  : 'Choisir le moment venu'
+              "
+              [choices]="sudoSecrets()"
+              [value]="connection.sudoSecretId"
+              (picked)="patch({ sudoSecretId: $event })"
+            />
+          </div>
+        </div>
+        <p class="form-hint">
+          @switch (connection.authMethod) {
+            @case ('password') {
+              @if (connection.loginSecretId || password() !== null) {
+                Le mot de passe est chiffré dans le coffre. Vortex s’en servira pour se connecter.
+              } @else {
+                Le mot de passe sera demandé à chaque connexion. Vous pourrez alors l’enregistrer.
+              }
+            }
+            @case ('key') {
+              @if (usesVaultKey()) {
+                La clé vient du coffre. Aucun fichier n’est lu.
+              } @else {
+                Seul le chemin de la clé est enregistré. Le coffre peut garder sa phrase secrète.
+              }
+            }
+            @case ('agent') {
+              Les clés chargées dans l’agent SSH du système seront proposées au serveur.
+            }
+            @case ('ask') {
+              Vortex vous laissera choisir à chaque connexion.
+            }
+          }
+        </p>
+      </section>
+    </div>
+
+    <div class="flex flex-col gap-4">
+      <section aria-labelledby="editor-network">
+        <h2 id="editor-network" class="form-title">Réseau et terminal</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="jump">Bastion</label>
+            <app-select
+              fieldId="jump"
+              [none]="noJump()"
+              [choices]="jumps()"
+              [value]="connection.options.direct ? direct : connection.jumpConnectionId"
+              (picked)="setJump($event)"
+            />
+          </div>
+          <div class="form-row">
+            <label for="timeout">Délai, en secondes</label>
+            <input
+              #timeout
+              id="timeout"
+              type="number"
+              min="1"
+              max="300"
+              step="1"
+              required
+              class="font-mono"
+              [value]="connection.options.timeoutSeconds || ''"
+              [attr.aria-invalid]="!connection.options.timeoutSeconds"
+              (change)="option({ timeoutSeconds: number(timeout) })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="encoding">Encodage</label>
+            <app-select
+              fieldId="encoding"
+              [choices]="encodings"
+              [value]="connection.options.encoding"
+              (picked)="option({ encoding: $event ?? 'utf-8' })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="command">Commande</label>
+            <input
+              #command
+              id="command"
+              class="font-mono"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="4096"
+              placeholder="Après la connexion"
+              [value]="connection.options.startupCommand ?? ''"
+              (input)="option({ startupCommand: command.value || null })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="legacy">Algorithmes anciens</label>
+            <input
+              #legacy
+              id="legacy"
+              type="checkbox"
+              [checked]="connection.options.legacyAlgorithms"
+              (change)="option({ legacyAlgorithms: legacy.checked })"
+            />
+          </div>
+        </div>
+        @if (connection.options.legacyAlgorithms) {
+          <p class="form-hint text-warn!">
+            Ces algorithmes sont faibles : réservez-les à du matériel qui n’en accepte pas d’autres.
+          </p>
+        }
+      </section>
+
+      <section aria-labelledby="editor-look">
+        <h2 id="editor-look" class="form-title">Présentation</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="tags">Tags</label>
+            <input
+              #tag
+              id="tags"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="nginx, web"
+              [value]="connection.tags.join(', ')"
+              (change)="patch({ tags: tags(tag.value) })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="color">Couleur</label>
+            <app-select
+              fieldId="color"
+              none="Celle du dossier"
+              [choices]="colors"
+              [value]="connection.color"
+              (picked)="patch({ color: $event })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="icon">Icône</label>
+            <app-select
+              fieldId="icon"
+              none="Serveur"
+              [choices]="icons"
+              [value]="connection.icon"
+              (picked)="patch({ icon: $event })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="description">Description</label>
+            <textarea
+              #description
+              id="description"
+              rows="2"
+              maxlength="2000"
+              [value]="connection.description ?? ''"
+              (input)="patch({ description: description.value || null })"
+            ></textarea>
+          </div>
+        </div>
+        <p class="form-hint">
+          N’écrivez aucun mot de passe dans la commande ou la description : elles ne sont pas
+          chiffrées.
+        </p>
+      </section>
+    </div>
+  </div>
+
+  @if (gate()) {
+    <app-vault-gate
+      class="mt-4 rounded-panel border border-line bg-group px-3.5 py-3"
+      reason="Ce mot de passe sera gardé dans le coffre."
+      (opened)="save()"
+    />
+  }
+  @if (test(); as session) {
+    <div class="mt-4 rounded-panel border border-line bg-group px-3.5 py-3">
+      @if (session.question(); as asked) {
+        <app-session-prompt
+          [question]="asked.question"
+          (answered)="session.answer($event)"
+          (cancelled)="stopTest()"
+        />
+      } @else if (session.end()?.hostKey; as alert) {
+        <app-host-key-changed
+          [alert]="alert"
+          (replaced)="replaceKey(session, $event)"
+          (closed)="stopTest()"
+        />
+      } @else {
+        <p role="status" class="flex items-start gap-2">
+          @if (session.info()) {
+            <svg lucideCircleCheck [size]="16" class="mt-0.5 shrink-0 text-ok"></svg>
+            Identification réussie en tant que « {{ session.info()?.username }} ».
+          } @else if (session.end(); as end) {
+            <svg lucideTriangleAlert [size]="16" class="mt-0.5 shrink-0 text-warn"></svg>
+            {{ end.error?.message }} {{ end.error?.action }}
+          } @else {
+            Test de l’identification en cours…
+          }
+        </p>
+      }
+    </div>
+  }
+  @if (probed(); as result) {
+    <p
+      role="status"
+      class="mt-4 flex items-start gap-2 rounded-panel border border-line bg-group px-3.5 py-2.5"
+    >
+      @if (result.ok) {
+        <svg lucideCircleCheck [size]="16" class="mt-0.5 shrink-0 text-ok"></svg>
+      } @else {
+        <svg lucideTriangleAlert [size]="16" class="mt-0.5 shrink-0 text-warn"></svg>
+      }
+      {{ result.text }}
+    </p>
+  }
+  <div sheetStart class="flex gap-2">
+    <button
+      appButton
+      type="button"
+      title="Vérifie seulement que le port répond"
+      [disabled]="probing() || !connection.host.trim() || !connection.port || throughJump()"
+      (click)="probe()"
+    >
+      {{ probing() ? 'Test en cours…' : 'Tester l’accès' }}
+    </button>
+    <button
+      appButton
+      type="button"
+      title="Se connecte et s’identifie, sans ouvrir de terminal"
+      [disabled]="blocked()"
+      (click)="testLogin()"
+    >
+      Tester l’identification
+    </button>
+  </div>
+</app-sheet>

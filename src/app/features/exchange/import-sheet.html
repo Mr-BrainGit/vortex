@@ -1,0 +1,105 @@
+<app-sheet
+  heading="Importer des connexions"
+  [primary]="primary()"
+  [width]="680"
+  [busy]="busy()"
+  [blocked]="!selected()"
+  [failure]="failure()"
+  (submitted)="save()"
+  (closed)="closed.emit()"
+>
+  @if (preview(); as preview) {
+    <div class="mb-2 flex items-center justify-between gap-4">
+      <h2 class="font-semibold">{{ preview.source }}</h2>
+      @if (preview.items.length) {
+        <label class="flex items-center gap-2 text-xs">
+          <input
+            #all
+            type="checkbox"
+            class="accent-(--accent)"
+            [checked]="selected() === preview.items.length"
+            [indeterminate]="selected() > 0 && selected() < preview.items.length"
+            (change)="toggleAll(all.checked)"
+          />
+          Tout sélectionner
+        </label>
+      }
+    </div>
+    @if (preview.items.length) {
+      <ul
+        class="m-0 max-h-[42vh] list-none overflow-y-auto rounded-panel border border-line bg-group p-0"
+      >
+        @for (item of preview.items; track item.key) {
+          <li
+            class="border-line [contain-intrinsic-size:auto_46px] [content-visibility:auto] not-last:border-b"
+          >
+            <label class="flex items-start gap-3 px-3.5 py-2">
+              <input
+                #box
+                type="checkbox"
+                class="mt-1 accent-(--accent)"
+                [checked]="item.selected"
+                (change)="toggle(item, box.checked)"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex gap-2">
+                  <span class="truncate">{{ item.connection.name }}</span>
+                  @if (item.duplicate) {
+                    <span class="shrink-0 text-xs leading-5 text-warn">Déjà enregistrée</span>
+                  }
+                </span>
+                <span class="block truncate font-mono text-xs text-muted">{{ details(item) }}</span>
+                @if (item.jumpKey) {
+                  <span class="block text-xs text-muted">Par le bastion {{ bastion(item) }}</span>
+                }
+                @for (warning of item.warnings; track warning) {
+                  <span class="block text-xs text-warn">{{ warning }}</span>
+                }
+              </span>
+              <span class="max-w-[40%] truncate text-xs leading-5 text-muted">{{
+                item.folderPath.join(' / ')
+              }}</span>
+            </label>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-muted">Aucune connexion à importer.</p>
+    }
+    @if (preview.skipped.length) {
+      <details class="mt-3">
+        <summary>Éléments ignorés : {{ preview.skipped.length }}</summary>
+        <ul class="m-0 mt-1 list-none p-0 text-xs text-muted">
+          @for (entry of preview.skipped; track $index) {
+            <li>{{ entry.name }} : {{ entry.reason }}</li>
+          }
+        </ul>
+      </details>
+    }
+    @if (preview.items.length) {
+      <div class="form-group mt-4">
+        <div class="form-row">
+          <label for="import-folder">Ranger dans</label>
+          <app-select
+            fieldId="import-folder"
+            none="Aucun dossier"
+            [choices]="folders()"
+            [value]="folderId()"
+            (picked)="folderId.set($event)"
+          />
+        </div>
+      </div>
+      <p class="form-hint">
+        Aucun mot de passe n’est importé. Le fichier d’origine n’est pas modifié.
+      </p>
+    }
+  } @else if (searched()) {
+    <p class="text-muted">
+      Aucune configuration SSH n’a été trouvée sur cet ordinateur. Choisissez un export Vortex ou
+      MobaXterm (.mxtsessions), ou un fichier de configuration SSH.
+    </p>
+  }
+  <button sheetStart appButton type="button" [disabled]="busy()" (click)="chooseFile()">
+    Choisir un fichier…
+  </button>
+</app-sheet>

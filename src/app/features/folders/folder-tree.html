@@ -1,0 +1,64 @@
+@if (rows().length) {
+  <div role="tree" aria-label="Dossiers">
+    @for (row of rows(); track row.id; let i = $index) {
+      <div
+        role="treeitem"
+        class="relative flex h-(--row) items-center gap-1.5 rounded-row pr-2 hover:bg-hover"
+        [class.bg-selected]="row.id === actions.currentFolderId()"
+        [style.padding-left.px]="6 + row.depth * 14"
+        [style.box-shadow]="zone(row) === 'inside' ? 'inset 0 0 0 2px var(--accent-ink)' : null"
+        [attr.data-drop-folder]="row.kind === 'folder' ? row.id : row.parentId"
+        [attr.aria-level]="row.depth + 1"
+        [attr.aria-expanded]="row.kind === 'folder' && row.expandable ? row.expanded : null"
+        [attr.aria-selected]="row.id === actions.currentFolderId()"
+        [tabindex]="i === focused() ? 0 : -1"
+        (click)="open(row)"
+        (dblclick)="activate(row)"
+        (contextmenu)="menu($event, row)"
+        (pointerdown)="startDrag($event, row)"
+        (keydown)="onKey($event)"
+      >
+        @if (zone(row); as zone) {
+          @if (zone !== 'inside') {
+            <span
+              class="absolute right-1 h-0.5 bg-accent-ink"
+              [style.left.px]="6 + row.depth * 14"
+              [class.-top-px]="zone === 'before'"
+              [class.-bottom-px]="zone === 'after'"
+            ></span>
+          }
+        }
+        @if (row.kind === 'folder') {
+          <!-- Le clavier utilise les flèches, comme dans toute arborescence. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <span
+            class="flex h-full w-4 shrink-0 items-center justify-center"
+            [class.invisible]="!row.expandable"
+            (click)="toggle(row, $event)"
+            (dblclick)="$event.stopPropagation()"
+          >
+            <svg
+              lucideChevronRight
+              [size]="12"
+              [strokeWidth]="2.4"
+              class="text-muted transition-transform duration-100"
+              [class.rotate-90]="row.expanded"
+            ></svg>
+          </span>
+        } @else {
+          <span class="w-4 shrink-0"></span>
+        }
+        <svg [lucideIcon]="icon(row)" [size]="15" class="shrink-0" [class]="color(row)"></svg>
+        <span class="flex-1 truncate">{{ name(row) }}</span>
+        @if (sessions.connectedServers().has(row.id)) {
+          <span class="size-2 shrink-0 rounded-full bg-ok" role="img" aria-label="Connecté"></span>
+        }
+        @if (row.kind === 'folder') {
+          <span class="text-xs text-muted tabular-nums">{{ row.folder.connectionCount }}</span>
+        }
+      </div>
+    }
+  </div>
+} @else if (library.loaded()) {
+  <p class="px-2 py-1 text-xs text-muted">Aucun dossier</p>
+}

@@ -1,0 +1,47 @@
+.columns {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1.5fr) minmax(130px, 1.2fr) minmax(80px, 0.8fr) minmax(90px, 1.1fr)
+    minmax(70px, 1fr);
+  align-items: center;
+}
+
+.columns > * {
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  border-radius: var(--r-row);
+}
+
+.row[aria-selected='true'] {
+  background: var(--selected);
+}
+
+/* `strong` : la liste a le focus. Une classe, car WebKit ne réévalue pas `:focus` sur les lignes
+   sélectionnées ensuite. Mac : ligne pleine à la couleur d'accent. Ailleurs : fond discret et repère vertical. */
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'],
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'] * {
+  color: var(--on-accent);
+}
+
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'] {
+  background: var(--accent);
+}
+
+:host-context([data-platform='windows']) .row[aria-selected='true'],
+:host-context([data-platform='linux']) .row[aria-selected='true'] {
+  box-shadow: inset 3px 0 var(--accent-ink);
+}
+
+.viewport:focus-visible {
+  outline: none;
+}
+
+.viewport:focus-visible .active {
+  outline: 1px solid var(--accent-ink);
+  outline-offset: -1px;
+}

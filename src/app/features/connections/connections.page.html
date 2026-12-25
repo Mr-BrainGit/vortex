@@ -1,0 +1,156 @@
+<app-page [heading]="heading()" [subtitle]="subtitle()">
+  <div pageActions class="flex items-center gap-2">
+    <label
+      class="flex h-(--control-h) w-44 items-center gap-2 rounded-control border border-line bg-field px-2.5 has-focus-visible:outline-2 has-focus-visible:outline-accent-ink"
+    >
+      <svg lucideSearch [size]="14" class="shrink-0 text-muted"></svg>
+      <input
+        #field
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Filtrer"
+        aria-label="Filtrer la liste"
+        class="min-w-0 flex-1 border-0 bg-transparent outline-none"
+        [value]="search()"
+        (input)="search.set(field.value)"
+        (keydown)="searchKey($event, field)"
+      />
+    </label>
+    <button
+      appButton
+      type="button"
+      aria-label="Nouvelle connexion"
+      [title]="'Nouvelle connexion (' + global.keys('new-connection') + ')'"
+      (click)="actions.createConnection()"
+    >
+      <svg lucidePlus [size]="16"></svg
+      ><span class="hidden not-mac:min-[1080px]:inline">Nouvelle connexion</span>
+    </button>
+    <button
+      appButton
+      type="button"
+      aria-label="Nouveau dossier"
+      title="Nouveau dossier"
+      (click)="actions.createFolder()"
+    >
+      <svg lucideFolderPlus [size]="16"></svg>
+    </button>
+    <button
+      appButton
+      type="button"
+      aria-label="Importer"
+      title="Importer"
+      (click)="global.run('import')"
+    >
+      <svg lucideDownload [size]="16"></svg>
+    </button>
+  </div>
+
+  @if (total()) {
+    <div class="flex h-full flex-col">
+      <div
+        role="grid"
+        aria-label="Connexions"
+        aria-multiselectable="true"
+        class="contents"
+        [attr.aria-rowcount]="rows().length + 1"
+      >
+        <div role="row" class="columns h-8 shrink-0 border-b border-line px-2.5 text-xs text-muted">
+          @for (column of columns; track column.key) {
+            <div role="columnheader" [attr.aria-sort]="ariaSort(column.key)">
+              <button type="button" class="flex items-center gap-1" (click)="sortBy(column.key)">
+                {{ column.label }}
+                @if (sort().key === column.key) {
+                  @if (sort().descending) {
+                    <svg lucideChevronDown [size]="12"></svg>
+                  } @else {
+                    <svg lucideChevronUp [size]="12"></svg>
+                  }
+                }
+              </button>
+            </div>
+          }
+        </div>
+        <cdk-virtual-scroll-viewport
+          role="rowgroup"
+          tabindex="0"
+          class="viewport min-h-0 flex-1"
+          [itemSize]="rowHeight()"
+          [minBufferPx]="400"
+          [maxBufferPx]="800"
+          [attr.aria-activedescendant]="
+            selection.active() >= 0 ? 'row-' + selection.active() : null
+          "
+          (focus)="focused.set(true)"
+          (blur)="focused.set(false)"
+          (keydown)="onKey($event)"
+          (contextmenu)="keyboardMenu($event)"
+        >
+          <!-- Le clavier est géré par la liste entière, qui désigne la ligne active. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            *cdkVirtualFor="let row of rows(); trackBy: trackId; let i = index; let odd = odd"
+            role="row"
+            class="row columns mx-2.5"
+            [id]="'row-' + i"
+            [class.active]="i === selection.active()"
+            [class.strong]="focused()"
+            [class.mac:bg-group]="odd"
+            [style.height.px]="rowHeight()"
+            [attr.aria-rowindex]="i + 2"
+            [attr.aria-selected]="selection.ids().has(row.connection.id)"
+            (pointerdown)="press($event, row)"
+            (click)="click($event, row)"
+            (dblclick)="actions.connect([row.connection.id])"
+            (contextmenu)="menu($event, row)"
+          >
+            <span role="gridcell" class="flex items-center gap-2">
+              <svg [lucideIcon]="icon(row)" [size]="15" class="shrink-0" [class]="color(row)"></svg>
+              <span class="truncate">{{ row.connection.name }}</span>
+              @if (sessions.connectedServers().has(row.connection.id)) {
+                <span
+                  class="size-2 shrink-0 rounded-full bg-ok"
+                  role="img"
+                  aria-label="Connecté"
+                ></span>
+              }
+              @if (row.connection.favorite) {
+                <svg
+                  lucideStar
+                  [size]="12"
+                  class="shrink-0 text-muted"
+                  fill="currentColor"
+                  aria-label="Favori"
+                ></svg>
+              }
+            </span>
+            <span role="gridcell" class="font-mono text-[0.92em]">{{ address(row) }}</span>
+            <span role="gridcell">{{ row.connection.username }}</span>
+            <span role="gridcell" class="text-muted" [title]="row.path">{{ row.path }}</span>
+            <span role="gridcell" class="text-muted">{{ row.connection.tags.join(', ') }}</span>
+          </div>
+        </cdk-virtual-scroll-viewport>
+      </div>
+      @if (!rows().length) {
+        <p class="flex-1 text-center text-muted" role="status">
+          Aucun résultat pour « {{ search() }} »
+        </p>
+      }
+      <p class="shrink-0 border-t border-line px-4 py-1.5 text-xs text-muted" aria-live="polite">
+        {{ status() }}
+      </p>
+    </div>
+  } @else if (library.loaded()) {
+    <app-empty-state [icon]="emptyIcon" [heading]="empty()[0]" [text]="empty()[1]">
+      @if (kind() === 'all' || kind() === 'folder') {
+        <div class="mt-3 flex gap-2">
+          <button appButton kind="primary" type="button" (click)="actions.createConnection()">
+            Nouvelle connexion
+          </button>
+          <button appButton type="button" (click)="global.run('import')">Importer…</button>
+        </div>
+      }
+    </app-empty-state>
+  }
+</app-page>
