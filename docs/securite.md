@@ -3,6 +3,9 @@
 Audit du 25 décembre 2026, version 0.1.0. Il a été fait par relecture du code et par des essais, pendant le
 développement. Ce n'est pas un audit indépendant : il en faudrait un avant un usage dans un cadre sensible.
 
+Les protocoles ajoutés en 0.2.0 (RDP, VNC, FTP, FTPS, Telnet et port série) ont été relus et essayés pendant leur
+développement, après cet audit.
+
 ## Ce qui est protégé, et comment
 
 | Risque                              | Protection                                                                                              |
