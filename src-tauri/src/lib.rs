@@ -17,6 +17,7 @@ mod state;
 mod storage;
 mod system;
 mod vault;
+mod vnc;
 
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -95,6 +96,8 @@ pub fn run() -> tauri::Result<()> {
             commands::sessions::sessions_broadcast,
             commands::sessions::session_resize,
             commands::sessions::session_break,
+            commands::sessions::screen_open,
+            commands::sessions::screen_send,
             commands::sessions::serial_ports,
             commands::sessions::session_acknowledge,
             commands::sessions::session_close,

@@ -12,7 +12,7 @@ import { LibraryActions } from '../../core/actions/library-actions';
 import { AppStore } from '../../core/state/app.store';
 import { VaultStore } from '../../core/state/vault.store';
 import { LibraryStore } from '../../core/state/library.store';
-import { DEFAULT_PORT, isFtp, overSsh } from '../../core/sessions/protocols';
+import { DEFAULT_PORT, hasScreen, isFtp, overSsh } from '../../core/sessions/protocols';
 import { Session } from '../../core/sessions/session';
 import { AUTH_METHODS, COLORS, ICON_CHOICES, type Choice } from '../../shared/look';
 import { HostKeyChanged } from '../../shared/session/host-key-changed';
@@ -59,6 +59,9 @@ const NEW: ConnectionDraft = {
   icon: null,
 };
 
+/** Ces protocoles ne connaissent ni clé ni agent. */
+const passwordOnly = (protocol: Protocol) => isFtp(protocol) || hasScreen(protocol);
+
 @Component({
   selector: 'app-connection-editor',
   imports: [
@@ -91,6 +94,7 @@ export class ConnectionEditor {
     { value: 'sftp', label: 'SFTP' },
     { value: 'ftps', label: 'FTPS' },
     { value: 'ftp', label: 'FTP' },
+    { value: 'vnc', label: 'VNC' },
     { value: 'telnet', label: 'Telnet' },
     { value: 'serial', label: 'Port série' },
   ];
@@ -124,7 +128,8 @@ export class ConnectionEditor {
   protected readonly ssh = computed(() => overSsh(this.draft().protocol));
   protected readonly ftp = computed(() => isFtp(this.draft().protocol));
   /** Vortex s'identifie lui-même. Sinon, l'équipement pose ses questions dans le terminal. */
-  protected readonly login = computed(() => this.ssh() || this.ftp());
+  protected readonly login = computed(() => this.ssh() || this.ftp() || this.screen());
+  protected readonly screen = computed(() => hasScreen(this.draft().protocol));
   protected readonly serial = computed(() => this.draft().protocol === 'serial');
   protected readonly telnetEnabled = computed(() => this.app.settings()?.telnetEnabled ?? false);
 
@@ -196,10 +201,9 @@ export class ConnectionEditor {
       protocol,
       host: kept,
       port: port === DEFAULT_PORT[before] ? DEFAULT_PORT[protocol] : port,
-      ...(overSsh(protocol) || isFtp(protocol) ? {} : { authMethod: 'ask', username: null }),
-      // FTP ne connaît que le mot de passe.
-      ...((isFtp(protocol) && authMethod !== 'password') ||
-      (overSsh(protocol) && !overSsh(before) && !isFtp(before))
+      ...(passwordOnly(protocol) || overSsh(protocol) ? {} : { authMethod: 'ask', username: null }),
+      ...((passwordOnly(protocol) && authMethod !== 'password') ||
+      (overSsh(protocol) && !overSsh(before) && !passwordOnly(before))
         ? { authMethod: 'password' }
         : {}),
       ...(isFtp(protocol) || isFtp(before)

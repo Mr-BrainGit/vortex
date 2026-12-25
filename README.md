@@ -9,7 +9,7 @@ terminal. Une boîte à outils réunit seize outils réseau, sécurité et donn�
 à la demande.
 
 État : [version 0.1.0](https://github.com/Mr-BrainGit/vortex/releases), première version publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
-historique local des commandes, RDP et VNC. FTP, FTPS, Telnet et le port série sont dans le code, pas encore dans une version.
+historique local des commandes et RDP. VNC, FTP, FTPS, Telnet et le port série sont dans le code, pas encore dans une version.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Sécurité : protections, audit et limites](docs/securite.md)
@@ -26,6 +26,7 @@ historique local des commandes, RDP et VNC. FTP, FTPS, Telnet et le port série 
 | `npm run lint`        | ESLint et Clippy                                                                   |
 | `scripts/test-ftp.sh` | Fichiers par FTP et FTPS, sur vsftpd, ProFTPD et Pure-FTPd dans Docker             |
 | `scripts/test-ssh.sh` | Mot de passe, coffre, sudo et couleurs, sur un serveur OpenSSH jetable dans Docker |
+| `scripts/test-vnc.sh` | Écran distant, avec et sans TLS, sur TigerVNC dans Docker                          |
 
 Prérequis : Node 26, Rust 1.100 et les [dépendances système de Tauri](https://v2.tauri.app/start/prerequisites/).
 Le serveur de développement utilise le port 14200.
@@ -42,7 +43,8 @@ src-tauri/
   migrations/ schéma SQLite, un fichier numéroté par évolution
   src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
               network (outils réseau), ssh (protocole et clés), sessions (cycle de vie),
-              plain (Telnet et port série), files (SFTP, FTP et transferts), monitor (supervision),
+              plain (Telnet et port série), files (SFTP, FTP et transferts), vnc (écran distant),
+              monitor (supervision),
               vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
 e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
 ```
@@ -168,6 +170,12 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   ticket TLS 1.3 ne sert qu'une fois : quand il n'en reste plus, la connexion est remplacée.
 - **Certificat accepté.** Un certificat que le système refuse peut être accepté pour un serveur et un port, après affichage
   de son empreinte (`network/trust.rs`, table `trusted_certificate`). Un autre certificat repose la question.
+- **VNC.** Le cœur joint le serveur, vérifie son certificat et s'identifie (`vnc/`), en None, VncAuth ou VeNCrypt avec un
+  certificat X.509. `@novnc/novnc` (MPL-2.0, non modifié, sans dépendance, sources sur
+  [github.com/novnc/noVNC](https://github.com/novnc/noVNC)) dessine l'image et traduit le clavier et la souris : il reçoit
+  un début d'échange sans sécurité, joué dans l'interface (`screen-channel.ts`), et ne voit donc aucun mot de passe. TLS
+  sans certificat est refusé, car il ne dit pas à qui l'on parle. Le chiffrement DES du mot de passe VNC vient de `des`
+  (MIT ou Apache-2.0).
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
 

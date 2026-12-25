@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { Channel, invoke, type InvokeOptions } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { AppFailure } from '../errors/app-failure';
 import type { Answer } from './bindings/Answer';
@@ -142,6 +142,19 @@ export class CoreApi {
   ): Promise<void> {
     const channel = new Channel<SessionMessage>(receive);
     return this.call('session_open', { id, connectionId, share, size, channel });
+  }
+
+  openScreen(
+    id: string,
+    connectionId: string,
+    receive: (message: SessionMessage) => void,
+  ): Promise<void> {
+    const channel = new Channel<SessionMessage>(receive);
+    return this.call('screen_open', { id, connectionId, channel });
+  }
+
+  sendScreen(id: string, bytes: Uint8Array): Promise<void> {
+    return this.call('screen_send', bytes, { headers: { session: id } });
   }
 
   /** Essaie une connexion en cours de saisie, identification comprise. */
@@ -509,9 +522,13 @@ export class CoreApi {
     return listen<string | null>('accent-changed', (event) => handler(event.payload));
   }
 
-  private async call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  private async call<T>(
+    command: string,
+    args?: Record<string, unknown> | Uint8Array,
+    options?: InvokeOptions,
+  ): Promise<T> {
     try {
-      return await invoke<T>(command, args);
+      return await invoke<T>(command, args, options);
     } catch (cause) {
       throw AppFailure.from(cause);
     }

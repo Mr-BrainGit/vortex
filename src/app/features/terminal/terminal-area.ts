@@ -29,7 +29,7 @@ import { TerminalPane } from './terminal-pane';
 
 const percent = (value: number) => `${value * 100}%`;
 
-/** Ce que le cadre de la fenêtre fournit pour un panneau de fichiers, qui vient d'une autre fonctionnalité. */
+/** Ce que le cadre de la fenêtre fournit pour un panneau qui vient d'une autre fonctionnalité. */
 export interface PaneContext {
   readonly $implicit: Pane;
   readonly visible: boolean;
@@ -64,6 +64,11 @@ export interface PaneContext {
               [ngTemplateOutlet]="filesToolbar()"
               [ngTemplateOutletContext]="{ $implicit: pane }"
             />
+          } @else if (pane.kind === 'screen') {
+            <ng-container
+              [ngTemplateOutlet]="screenToolbar()"
+              [ngTemplateOutletContext]="{ $implicit: pane }"
+            />
           } @else if (overSsh(pane.server().connection.protocol)) {
             <button
               appButton
@@ -77,7 +82,7 @@ export interface PaneContext {
             </button>
           }
         }
-        @if (sessions.current()?.kind !== 'files') {
+        @if (!sessions.current() || sessions.current()?.kind === 'terminal') {
           <button
             appButton
             type="button"
@@ -134,6 +139,11 @@ export interface PaneContext {
             @if (item.pane.kind === 'files') {
               <ng-container
                 [ngTemplateOutlet]="filesPane()"
+                [ngTemplateOutletContext]="context(item)"
+              />
+            } @else if (item.pane.kind === 'screen') {
+              <ng-container
+                [ngTemplateOutlet]="screenPane()"
                 [ngTemplateOutletContext]="context(item)"
               />
             } @else {
@@ -196,6 +206,10 @@ export class TerminalArea {
   /** Contenu et boutons d'un onglet de fichiers. */
   readonly filesPane = input.required<TemplateRef<PaneContext>>();
   readonly filesToolbar = input.required<TemplateRef<{ $implicit: Pane }>>();
+
+  /** Contenu et boutons d'un écran distant. */
+  readonly screenPane = input.required<TemplateRef<PaneContext>>();
+  readonly screenToolbar = input.required<TemplateRef<{ $implicit: Pane }>>();
 
   protected readonly informing = signal(false);
   protected grabbed: Divider | null = null;

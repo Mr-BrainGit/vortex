@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde::Deserialize;
-use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::ipc::{Channel, InvokeBody, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
 use ts_rs::TS;
 
@@ -71,6 +71,39 @@ pub async fn session_open(
     let purpose = Purpose::Terminal { connection_id, share };
     let request = Request { id, route, purpose, size: size.into() };
     state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
+}
+
+/// Écran d'une connexion VNC. Les images arrivent en octets par le canal.
+#[tauri::command]
+pub async fn screen_open(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    connection_id: String,
+    channel: Channel<InvokeResponseBody>,
+) -> AppResult<()> {
+    let database = state.database()?;
+    if !database.protocol(&connection_id)?.has_screen() {
+        return Err(AppError::invalid("Cette connexion ne montre pas d'écran."));
+    }
+    let route = database.route(&connection_id)?;
+    let purpose = Purpose::Screen { connection_id };
+    let request = Request { id, route, purpose, size: Size { columns: 80, rows: 24 } };
+    state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
+}
+
+/// Clavier, souris et demandes d'image d'un écran distant : des octets bruts, avec la session en en-tête.
+#[tauri::command]
+pub fn screen_send(state: State<'_, AppState>, request: tauri::ipc::Request<'_>) -> AppResult<()> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err(AppError::invalid("Cette commande attend des octets."));
+    };
+    let id = request.headers().get("session").and_then(|id| id.to_str().ok());
+    let id = id.ok_or_else(|| AppError::invalid("Cette commande attend une session."))?;
+    if bytes.len() > MAX_INPUT {
+        return Err(AppError::invalid("Ce texte est trop long pour être envoyé d'un coup."));
+    }
+    state.sessions.send(id, bytes.clone())
 }
 
 /// Essaie une connexion en cours de saisie, identification comprise, sans ouvrir de terminal.

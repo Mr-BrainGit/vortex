@@ -6,6 +6,7 @@ export const DEFAULT_PORT: Readonly<Record<Protocol, number>> = {
   sftp: 22,
   ftp: 21,
   ftps: 21,
+  vnc: 5900,
   telnet: 23,
   serial: 0,
 };
@@ -16,6 +17,9 @@ export const overSsh = (protocol: Protocol): boolean => protocol === 'ssh' || pr
 export const isFtp = (protocol: Protocol): boolean => protocol === 'ftp' || protocol === 'ftps';
 
 export const hasFiles = (protocol: Protocol): boolean => overSsh(protocol) || isFtp(protocol);
+
+/** Écran distant. */
+export const hasScreen = (protocol: Protocol): boolean => protocol === 'vnc';
 
 export const hasTerminal = (protocol: Protocol): boolean =>
   protocol === 'ssh' || protocol === 'telnet' || protocol === 'serial';

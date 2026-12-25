@@ -47,6 +47,12 @@ impl<'a> Login<'a> {
         Ok(Self { hop, context, dialogue, user, account, stored_used: false, pending: None })
     }
 
+    /// Pour un service qui ne connaît qu'un mot de passe.
+    pub fn without_user(hop: &'a Hop, address: &str, context: &'a Context, dialogue: &'a Dialogue) -> Self {
+        let account = address.to_owned();
+        Self { hop, context, dialogue, user: String::new(), account, stored_used: false, pending: None }
+    }
+
     /// Secret associé à la connexion, sinon saisie ou choix de l'utilisateur.
     pub async fn password(&mut self, refused: bool) -> Result<Secret, Stop> {
         self.pending = None;
@@ -134,7 +140,8 @@ impl<'a> Login<'a> {
     /// Le serveur a accepté : la réponse peut être retenue. Un échec est signalé sans couper la session.
     pub async fn remember(&mut self) {
         let (Some(pending), Some(connection)) = (self.pending.take(), self.hop.id.clone()) else { return };
-        let mut name = format!("{}@{}", self.user, self.hop.name);
+        let user = Some(self.user.as_str()).filter(|user| !user.is_empty());
+        let mut name = user.map_or_else(|| self.hop.name.clone(), |user| format!("{user}@{}", self.hop.name));
         let result = match &pending {
             Pending::Link { secret_id } => self.context.secrets.name(secret_id).map(|found| {
                 name = found;
@@ -147,7 +154,7 @@ impl<'a> Login<'a> {
                 } else if *category == SecretCategory::Passphrase {
                     name = format!("Clé de {}", self.hop.name);
                 }
-                let new = Kept { name: &name, category: *category, username: Some(&self.user), value };
+                let new = Kept { name: &name, category: *category, username: user, value };
                 self.context.secrets.keep(existing, new)
             }
         };

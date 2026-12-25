@@ -47,7 +47,7 @@ pub async fn open(context: &Context, route: &Route, dialogue: &Dialogue) -> Resu
         return Ok(Plain { info, line: Line::Serial(port), _bastion: None });
     }
     telnet_allowed(context)?;
-    let reached = ssh::reach(context, route, dialogue).await?;
+    let reached = ssh::reach(context, route, dialogue, None).await?;
     let info = Connected { address: reached.address, via: reached.via, ..Connected::default() };
     Ok(Plain { info, line: Line::Telnet(reached.stream), _bastion: reached.bastion })
 }

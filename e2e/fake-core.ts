@@ -166,6 +166,9 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
         session_test: ({ id, channel }) => {
           sessions.set(id, channel.onmessage);
         },
+        screen_open: ({ id, channel }) => {
+          sessions.set(id, channel.onmessage);
+        },
         files_open: ({ id, channel }) => {
           sessions.set(id, channel.onmessage);
         },
@@ -317,7 +320,7 @@ export async function say(
   page: Page,
   message: string | SessionEvent,
   index = -1,
-  opened: 'session_open' | 'files_open' = 'session_open',
+  opened: 'session_open' | 'files_open' | 'screen_open' = 'session_open',
 ): Promise<void> {
   const id = (await received(page, opened)).at(index)?.['id'];
   await page.evaluate(

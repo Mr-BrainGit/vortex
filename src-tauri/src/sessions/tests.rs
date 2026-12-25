@@ -5,6 +5,7 @@ mod files;
 mod ftp;
 mod plain;
 mod tools;
+mod vnc;
 
 use std::fs;
 use std::path::{Path, PathBuf};

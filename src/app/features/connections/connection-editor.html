@@ -44,6 +44,18 @@
       </span>
     </p>
   }
+  @if (screen() && !throughJump()) {
+    <p
+      class="mb-4 flex items-start gap-2 rounded-panel border border-line bg-group px-3.5 py-2.5"
+      role="note"
+    >
+      <svg lucideTriangleAlert [size]="16" class="mt-0.5 shrink-0 text-warn"></svg>
+      <span>
+        La plupart des serveurs VNC ne chiffrent ni l’image ni les touches. Passez par un bastion
+        SSH, qui peut être cette machine elle-même, ou activez TLS sur le serveur.
+      </span>
+    </p>
+  }
   <div class="grid grid-cols-2 gap-5">
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-server">
@@ -197,7 +209,7 @@
               </span>
             </div>
           }
-          @if (!ftp()) {
+          @if (!ftp() && !screen()) {
             <div class="form-row">
               <label for="sudo-secret">{{ ssh() ? 'sudo' : 'Mot de passe' }}</label>
               <app-select
@@ -248,7 +260,7 @@
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-network">
         <h2 id="editor-network" class="form-title">
-          {{ serial() ? 'Terminal' : ftp() ? 'Réseau' : 'Réseau et terminal' }}
+          {{ serial() ? 'Terminal' : ftp() || screen() ? 'Réseau' : 'Réseau et terminal' }}
         </h2>
         <div class="form-group">
           @if (!serial() && !ftp()) {
@@ -281,16 +293,18 @@
               />
             </div>
           }
-          <div class="form-row">
-            <label for="encoding">Encodage</label>
-            <app-select
-              fieldId="encoding"
-              [choices]="encodings"
-              [value]="connection.options.encoding"
-              (picked)="option({ encoding: $event ?? 'utf-8' })"
-            />
-          </div>
-          @if (connection.protocol !== 'telnet' && !ftp()) {
+          @if (!screen()) {
+            <div class="form-row">
+              <label for="encoding">Encodage</label>
+              <app-select
+                fieldId="encoding"
+                [choices]="encodings"
+                [value]="connection.options.encoding"
+                (picked)="option({ encoding: $event ?? 'utf-8' })"
+              />
+            </div>
+          }
+          @if (connection.protocol !== 'telnet' && !ftp() && !screen()) {
             <div class="form-row">
               <label for="command">Commande</label>
               <input

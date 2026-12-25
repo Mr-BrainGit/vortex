@@ -1,7 +1,9 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
+import type { Connected } from '../../core/ipc/bindings/Connected';
+import type { Protocol } from '../../core/ipc/bindings/Protocol';
 import type { Pane } from '../../core/sessions/sessions';
-import { inClear, overSsh } from '../../core/sessions/protocols';
+import { hasScreen, inClear, overSsh } from '../../core/sessions/protocols';
 import { LibraryActions } from '../../core/actions/library-actions';
 import { serverClass, serverIcon } from '../../shared/look';
 import { Button } from '../../shared/ui/button';
@@ -15,6 +17,14 @@ function duration(since: number): string {
 }
 
 /** Détails du serveur, affichés à la demande. Seules des valeurs réellement connues y figurent. */
+/** Ce qui protège la liaison, quand le protocole seul ne le dit pas. */
+function protection(protocol: Protocol, info: Connected | null): string | null {
+  if (protocol === 'ftps') return 'TLS';
+  if (!hasScreen(protocol) || !info) return null;
+  if (info.encrypted) return 'TLS';
+  return info.via.length ? 'SSH, jusqu’au bastion' : 'Aucun';
+}
+
 @Component({
   selector: 'app-server-info',
   imports: [Button, LucideDynamicIcon, ServerMonitor],
@@ -88,7 +98,7 @@ export class ServerInfo {
       ...row('Vitesse', serial ? `${connection.options.serial.baudRate} bauds` : null),
       ...row(
         'Chiffrement',
-        inClear(connection.protocol) ? 'Aucun' : connection.protocol === 'ftps' ? 'TLS' : null,
+        inClear(connection.protocol) ? 'Aucun' : protection(connection.protocol, info),
       ),
       ...row('Clé d’hôte', info?.algorithm && `Vérifiée, ${info.algorithm}`),
       ...row('Empreinte', info?.fingerprint, true),

@@ -92,6 +92,20 @@ serveur n'offre rien d'autre : ses fichiers s'ouvrent dans le même explorateur 
 - Pour un accès public, saisissez `anonymous` comme utilisateur.
 - Ces deux protocoles ne passent pas par un bastion : utilisez SFTP dans ce cas.
 
+### Écran distant par VNC
+
+Une connexion « VNC » montre l'écran d'un ordinateur dans un onglet, avec votre clavier et votre souris. Vous rejoignez
+l'écran déjà ouvert, sans en chasser la personne qui l'utilise.
+
+- **Protégez le trajet.** La plupart des serveurs VNC ne chiffrent rien. Le plus sûr est de passer par un bastion SSH, qui
+  peut être la machine elle-même : hôte `localhost` et cette machine comme bastion. Vortex accepte aussi TLS avec un
+  certificat, dont il montre l'empreinte s'il est inconnu. Sinon, « Non chiffré » reste affiché.
+- **Mot de passe.** L'ancien mot de passe VNC ne compte que huit caractères. N'y mettez pas celui d'un compte.
+- **Copier et coller.** Rien ne passe tout seul. Un bouton envoie votre presse-papiers au serveur, un autre récupère le
+  dernier texte copié là-bas.
+- **Autres boutons.** Envoyer Ctrl+Alt+Suppr, regarder sans agir, et adapter l'image à la fenêtre.
+- **Vers un Mac.** Dans les réglages du partage d'écran du Mac, autorisez le contrôle par mot de passe VNC.
+
 ## Travailler dans le terminal
 
 - **Diviser.** Un onglet peut se diviser à droite ou en bas, sur le même serveur.

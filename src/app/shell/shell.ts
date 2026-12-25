@@ -10,6 +10,8 @@ import { DesktopWindow } from '../core/window/desktop-window';
 import { HeaderSlot } from '../core/window/header-slot';
 import { FilesPane } from '../features/files/files-pane';
 import { FilesToolbar } from '../features/files/files-toolbar';
+import { ScreenPane } from '../features/screen/screen-pane';
+import { ScreenToolbar } from '../features/screen/screen-toolbar';
 import { TerminalArea } from '../features/terminal/terminal-area';
 import { DragGhost } from './drag-ghost';
 import { EditorHost } from './editor-host';
@@ -39,6 +41,8 @@ import { WindowControls } from './window-controls';
     Sidebar,
     SidebarRail,
     SidebarResizer,
+    ScreenPane,
+    ScreenToolbar,
     TerminalArea,
     WindowControls,
   ],

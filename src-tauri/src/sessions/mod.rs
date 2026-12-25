@@ -21,6 +21,7 @@ use crate::secret::Secret;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
 use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Size, TerminalOptions};
 use crate::storage::{Database, Protocol, Route, SessionState};
+use crate::vnc;
 
 pub enum Purpose {
     /// Terminal d'une connexion enregistrée. `share` reprend la connexion d'une session ouverte
@@ -28,6 +29,8 @@ pub enum Purpose {
     Terminal { connection_id: String, share: Option<String> },
     /// Explorateur de fichiers, sans terminal. `share` a le même sens.
     Files { connection_id: String, share: Option<String> },
+    /// Écran distant.
+    Screen { connection_id: String },
     /// S'arrête dès que l'identification réussit.
     Test,
 }
@@ -43,6 +46,8 @@ struct Entry {
     connection_id: Option<String>,
     answers: mpsc::Sender<(u32, Answer)>,
     keys: mpsc::UnboundedSender<Zeroizing<String>>,
+    /// Commandes de l'écran distant, déjà dans la forme du protocole.
+    bytes: mpsc::UnboundedSender<Vec<u8>>,
     size: watch::Sender<Size>,
     backlog: Backlog,
     prompts: Prompts,
@@ -112,17 +117,19 @@ impl Sessions {
         let Request { id, route, purpose, size } = request;
         let (answers, answered) = mpsc::channel(4);
         let (keys, typed) = mpsc::unbounded_channel();
+        let (bytes, commands) = mpsc::unbounded_channel();
         let (resize, resized) = watch::channel(size);
         let connection_id = match &purpose {
-            Purpose::Terminal { connection_id, .. } | Purpose::Files { connection_id, .. } => {
-                Some(connection_id.clone())
-            }
+            Purpose::Terminal { connection_id, .. }
+            | Purpose::Files { connection_id, .. }
+            | Purpose::Screen { connection_id } => Some(connection_id.clone()),
             Purpose::Test => None,
         };
         let entry = Arc::new(Entry {
             connection_id,
             answers,
             keys,
+            bytes,
             size: resize,
             backlog: Backlog::default(),
             prompts: Prompts::default(),
@@ -146,7 +153,8 @@ impl Sessions {
             let dialogue = Dialogue::new(sink.clone(), answered);
             let input = Input { keys: typed, size: resized };
             let mut record = None;
-            let work = sessions.run(&entry, &route, &purpose, &context, &dialogue, input, &mut record);
+            let work =
+                sessions.run(&entry, &route, &purpose, &context, &dialogue, (input, commands), &mut record);
             let result = tokio::select! {
                 result = work => result,
                 () = entry.cancel.notified() => Err(Stop::Cancelled),
@@ -169,7 +177,7 @@ impl Sessions {
         purpose: &Purpose,
         context: &Context,
         dialogue: &Dialogue,
-        input: Input,
+        (input, commands): (Input, mpsc::UnboundedReceiver<Vec<u8>>),
         record: &mut Option<String>,
     ) -> Result<End, Stop> {
         let sink = dialogue.sink().clone();
@@ -186,12 +194,26 @@ impl Sessions {
             sink.event(SessionEvent::Connected { info });
             return Ok(End::Exited(None));
         }
+        if route.protocol.has_screen() {
+            let screen = vnc::open(context, route, dialogue).await?;
+            sink.event(SessionEvent::Connected { info: screen.info.clone() });
+            let Purpose::Screen { connection_id } = purpose else { return Ok(End::Exited(None)) };
+            *record = context.database.session_started(connection_id).ok();
+            entry.opened.store(true, Ordering::Relaxed);
+            let end = screen.run(commands, &entry.backlog, &*sink).await?;
+            if matches!(end, End::Lost) {
+                return Err(Stop::Error(cut(route)));
+            }
+            return Ok(end);
+        }
         if !route.protocol.is_ssh() {
             let plain = plain::open(context, route, dialogue).await?;
             sink.event(SessionEvent::Connected { info: plain.info.clone() });
             let connection_id = match purpose {
                 Purpose::Terminal { connection_id, .. } => connection_id,
-                Purpose::Files { .. } | Purpose::Test => return Ok(End::Exited(None)),
+                Purpose::Files { .. } | Purpose::Screen { .. } | Purpose::Test => {
+                    return Ok(End::Exited(None));
+                }
             };
             *record = context.database.session_started(connection_id).ok();
             entry.opened.store(true, Ordering::Relaxed);
@@ -210,7 +232,7 @@ impl Sessions {
         let (connection_id, share, terminal) = match purpose {
             Purpose::Terminal { connection_id, share } => (connection_id, share, true),
             Purpose::Files { connection_id, share } => (connection_id, share, false),
-            Purpose::Test => {
+            Purpose::Screen { .. } | Purpose::Test => {
                 let link = ssh::connect(context, route, dialogue).await?;
                 sink.event(SessionEvent::Connected { info: link.info.clone() });
                 return Ok(End::Exited(None));
@@ -308,7 +330,9 @@ impl Sessions {
         // Un explorateur qui réutilise une connexion ne laisse pas de trace dans l'historique.
         let kept = match purpose {
             Purpose::Terminal { connection_id, .. } => Some(connection_id),
-            Purpose::Files { connection_id, share: None } => Some(connection_id),
+            Purpose::Files { connection_id, share: None } | Purpose::Screen { connection_id } => {
+                Some(connection_id)
+            }
             Purpose::Files { connection_id, .. } if opened => Some(connection_id),
             Purpose::Files { .. } | Purpose::Test => None,
         };
@@ -404,6 +428,12 @@ impl Sessions {
         }
         // Une frappe partie juste avant la fin de la session n'est pas une erreur.
         let _ = entry.keys.send(Zeroizing::new(keys));
+        Ok(())
+    }
+
+    /// Commande d'un écran distant.
+    pub fn send(&self, id: &str, bytes: Vec<u8>) -> AppResult<()> {
+        let _ = self.entry(id)?.bytes.send(bytes);
         Ok(())
     }
 

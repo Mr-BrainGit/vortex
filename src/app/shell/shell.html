@@ -87,6 +87,8 @@
       [class.hidden]="!sessions.visible()"
       [filesPane]="filesPane"
       [filesToolbar]="filesToolbar"
+      [screenPane]="screenPane"
+      [screenToolbar]="screenToolbar"
     />
   }
   <div class="h-full" [class.hidden]="sessions.visible()"><router-outlet /></div>
@@ -104,6 +106,21 @@
 <ng-template #filesToolbar let-pane>
   @defer (on immediate) {
     <app-files-toolbar [pane]="pane" />
+  }
+</ng-template>
+<ng-template #screenPane let-pane let-visible="visible" let-focused="focused">
+  @defer (on immediate) {
+    <app-screen-pane
+      class="absolute inset-0"
+      [pane]="pane"
+      [visible]="visible"
+      [focused]="focused"
+    />
+  }
+</ng-template>
+<ng-template #screenToolbar let-pane>
+  @defer (on immediate) {
+    <app-screen-toolbar [pane]="pane" />
   }
 </ng-template>
 <ng-template #tabs>

@@ -55,6 +55,8 @@
     "allow-sessions-broadcast",
     "allow-session-resize",
     "allow-session-break",
+    "allow-screen-open",
+    "allow-screen-send",
     "allow-serial-ports",
     "allow-session-acknowledge",
     "allow-session-close",

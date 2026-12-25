@@ -6161,6 +6161,7 @@ dependencies = [
  "argon2",
  "bip39",
  "data-encoding",
+ "des",
  "encoding_rs",
  "futures-util",
  "getrandom 0.4.4",

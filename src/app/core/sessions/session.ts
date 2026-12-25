@@ -12,7 +12,7 @@ export type Ended = Extract<SessionEvent, { kind: 'ended' }>;
 export type Remembered = Extract<SessionEvent, { kind: 'remembered' }>;
 type StepEvent = Extract<SessionEvent, { kind: 'step' }>;
 
-/** Ce que l'écran d'un terminal sait faire. Présent tant que le panneau est affiché. */
+/** Ce que le contenu d'un panneau sait faire. Présent tant que le panneau est affiché. */
 export interface TerminalView {
   write(bytes: Uint8Array | string, done?: () => void): void;
   focus(): void;
@@ -72,6 +72,8 @@ export class Session {
   private timer: ReturnType<typeof setInterval> | undefined;
   private typed = '';
   private sending = false;
+  private commands: Uint8Array[] = [];
+  private commanding = false;
 
   constructor(private readonly options: SessionOptions) {}
 
@@ -81,6 +83,8 @@ export class Session {
     const handle = crypto.randomUUID();
     this.handle = handle;
     this.typed = '';
+    this.waiting = [];
+    this.commands = [];
     this.step.set(null);
     this.question.set(null);
     this.passwordPrompt.set(null);
@@ -122,6 +126,13 @@ export class Session {
     if (!text.startsWith('\x1b')) this.passwordPrompt.set(null);
     this.typed += text;
     if (!this.sending) void this.flush();
+  }
+
+  /** Commande d'un écran distant. Celles qui attendent partent ensemble, dans l'ordre. */
+  send(bytes: Uint8Array): void {
+    if (this.status() !== 'connected') return;
+    this.commands.push(bytes.slice());
+    if (!this.commanding) void this.command();
   }
 
   resize(size: TerminalSize): void {
@@ -252,6 +263,25 @@ export class Session {
       if (left > 0) this.retry.set({ attempt, seconds: left });
       else void this.connect();
     }, 1000);
+  }
+
+  private async command(): Promise<void> {
+    this.commanding = true;
+    while (this.commands.length) {
+      const parts: Uint8Array[] = [];
+      for (let size = 0; this.commands.length && size < MAX_WRITE;) {
+        const [part] = this.commands;
+        const rest = part.subarray(MAX_WRITE - size);
+        if (rest.length) this.commands[0] = rest;
+        else this.commands.shift();
+        parts.push(part.subarray(0, MAX_WRITE - size));
+        size += part.length;
+      }
+      const all = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+      parts.reduce((at, part) => (all.set(part, at), at + part.length), 0);
+      await this.options.api.sendScreen(this.handle, all).catch(() => (this.commands = []));
+    }
+    this.commanding = false;
   }
 
   private async flush(): Promise<void> {

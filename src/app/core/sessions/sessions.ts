@@ -24,12 +24,12 @@ import {
   type Layout,
   type Side,
 } from './layout';
-import { hasFiles, hasTerminal } from './protocols';
+import { hasFiles, hasScreen, hasTerminal } from './protocols';
 import { Session } from './session';
 
-export type PaneKind = 'terminal' | 'files';
+export type PaneKind = 'terminal' | 'files' | 'screen';
 
-/** Un panneau : une session, terminal ou fichiers, et le serveur auquel elle s'adresse. */
+/** Un panneau : une session, terminal, fichiers ou écran distant, et le serveur auquel elle s'adresse. */
 export interface Pane {
   readonly id: string;
   readonly kind: PaneKind;
@@ -50,7 +50,11 @@ export interface Tab {
 export const SESSIONS_PATH = '/sessions';
 
 const kindOf = (connection: Connection): PaneKind =>
-  hasTerminal(connection.protocol) ? 'terminal' : 'files';
+  hasTerminal(connection.protocol)
+    ? 'terminal'
+    : hasScreen(connection.protocol)
+      ? 'screen'
+      : 'files';
 
 /** Onglets et panneaux ouverts. */
 @Injectable({ providedIn: 'root' })
@@ -260,6 +264,7 @@ export class Sessions {
       api: this.api,
       start: (id, size, receive) => {
         const shared = share?.session.handle || null;
+        if (kind === 'screen') return this.api.openScreen(id, connectionId, receive);
         return kind === 'files'
           ? this.api.openFiles(id, connectionId, shared, receive)
           : this.api.openSession(id, connectionId, shared, size, receive);

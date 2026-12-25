@@ -193,7 +193,13 @@ pub trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
 impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
 
 /// Joint la dernière étape de `route` sans rien lui envoyer. Seuls les bastions parlent SSH.
-pub async fn reach(context: &Context, route: &Route, dialogue: &Dialogue) -> Result<Reached, Stop> {
+/// `bastion` : celui d'un essai précédent, pour ne pas s'y identifier une seconde fois.
+pub async fn reach(
+    context: &Context,
+    route: &Route,
+    dialogue: &Dialogue,
+    bastion: Option<Link>,
+) -> Result<Reached, Stop> {
     let Some((target, bastions)) = route.hops.split_last() else {
         return Err(AppError::invalid("Cette connexion n'a pas de serveur.").into());
     };
@@ -204,7 +210,10 @@ pub async fn reach(context: &Context, route: &Route, dialogue: &Dialogue) -> Res
         let address = stream.peer_addr().ok().map(|address| address.ip().to_string());
         return Ok(Reached { stream: Box::new(stream), address, via: Vec::new(), bastion: None });
     }
-    let bastion = connect(context, &Route { hops: bastions.to_vec(), ..route.clone() }, dialogue).await?;
+    let bastion = match bastion.filter(Link::is_open) {
+        Some(bastion) => bastion,
+        None => connect(context, &Route { hops: bastions.to_vec(), ..route.clone() }, dialogue).await?,
+    };
     let via: Vec<String> = bastions.iter().map(|hop| hop.name.clone()).collect();
     dialogue.step(&target.name, Step::Connecting);
     let stream =

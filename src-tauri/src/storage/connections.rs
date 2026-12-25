@@ -11,7 +11,7 @@ use crate::error::{AppError, AppResult};
 
 text_enum! {
     /// Les autres protocoles du schéma seront ajoutés avec leur prise en charge réelle.
-    Protocol { Ssh = "ssh", Sftp = "sftp", Ftp = "ftp", Ftps = "ftps", Telnet = "telnet", Serial = "serial" }
+    Protocol { Ssh = "ssh", Sftp = "sftp", Ftp = "ftp", Ftps = "ftps", Vnc = "vnc", Telnet = "telnet", Serial = "serial" }
 }
 
 text_enum! {
@@ -105,6 +105,11 @@ impl Protocol {
         self.is_ssh() || self.is_ftp()
     }
 
+    /// Écran distant, dans une fenêtre de Vortex.
+    pub fn has_screen(self) -> bool {
+        self == Self::Vnc
+    }
+
     pub fn has_terminal(self) -> bool {
         matches!(self, Self::Ssh | Self::Telnet | Self::Serial)
     }
@@ -177,6 +182,10 @@ impl ConnectionDraft {
             self.auth_method = AuthMethod::Password;
             // Ses connexions de données ne passent pas par un bastion : le trajet direct est explicite.
             (self.jump_connection_id, self.options.direct) = (None, true);
+            (self.sudo_secret_id, self.options.startup_command) = (None, None);
+        }
+        if self.protocol.has_screen() {
+            self.auth_method = AuthMethod::Password;
             (self.sudo_secret_id, self.options.startup_command) = (None, None);
         }
         if self.protocol == Protocol::Telnet {

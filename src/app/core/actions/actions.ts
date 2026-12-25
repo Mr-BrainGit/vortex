@@ -238,6 +238,7 @@ export class Actions {
         close,
       ];
     }
+    if (pane.kind === 'screen') return [...reconnect, workspaces, close];
     return [
       ...(overSsh(pane.server().connection.protocol)
         ? [

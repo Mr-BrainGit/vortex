@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { LucideLockOpen, LucideX } from '@lucide/angular';
 import { Notices } from '../../core/errors/notices';
-import { inClear } from '../../core/sessions/protocols';
+import { hasScreen, inClear } from '../../core/sessions/protocols';
 import { Sessions, type Pane } from '../../core/sessions/sessions';
 import { serverClass } from '../look';
 import { Button } from '../ui/button';
@@ -35,7 +35,7 @@ const STEPS = {
         server().connection.host
       }}</span>
       <!-- Reste visible pendant toute la session. -->
-      @if (inClear(server().connection.protocol)) {
+      @if (clear()) {
         <span
           class="flex shrink-0 items-center gap-1 text-warn"
           title="Tout ce qui circule peut être lu sur le réseau, mots de passe compris."
@@ -138,7 +138,6 @@ const STEPS = {
   `,
 })
 export class PaneFrame {
-  protected readonly inClear = inClear;
   protected readonly sessions = inject(Sessions);
   private readonly notices = inject(Notices);
 
@@ -151,6 +150,15 @@ export class PaneFrame {
   protected readonly color = computed(() =>
     serverClass(this.server().connection.color, this.server().folder),
   );
+
+  /** VNC peut être protégé par TLS, ou jusqu'à un bastion : on ne le sait qu'une fois connecté. */
+  protected readonly clear = computed(() => {
+    const { protocol } = this.server().connection;
+    const info = this.session().status() === 'connected' ? this.session().info() : null;
+    return (
+      inClear(protocol) || (hasScreen(protocol) && !!info && !info.encrypted && !info.via.length)
+    );
+  });
 
   protected readonly panel = computed(() => {
     const session = this.session();

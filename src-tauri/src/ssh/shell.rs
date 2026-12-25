@@ -55,7 +55,7 @@ impl Backlog {
         self.room.notify_one();
     }
 
-    async fn sent(&self, bytes: usize) {
+    pub async fn sent(&self, bytes: usize) {
         if self.pending.fetch_add(bytes, Ordering::AcqRel) + bytes < HIGH_WATER {
             return;
         }
