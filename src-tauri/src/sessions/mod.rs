@@ -1,5 +1,7 @@
 //! Sessions ouvertes. Chacune a sa propre tâche : une session lente ou en erreur n'en bloque aucune autre.
 
+// Ces tests lancent `sshd` et règlent des droits Unix.
+#[cfg(unix)]
 #[cfg(test)]
 mod tests;
 

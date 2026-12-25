@@ -115,7 +115,7 @@ pub struct Sample {
 /// Compteur remis à zéro entre deux mesures, par exemple après un redémarrage : pas de débit.
 fn rate(before: u64, after: u64, seconds: f64) -> Option<f64> {
     let grown = after.checked_sub(before)?;
-    (seconds > 0.0).then(|| grown as f64 / seconds)
+    (seconds > 0.0).then_some(grown as f64 / seconds)
 }
 
 pub fn metrics(before: Option<&Sample>, now: &Sample) -> Metrics {

@@ -628,7 +628,6 @@ async fn les_mots_de_passe_sont_demandes_puis_redemandes() {
 
 /// L'agent se choisit par une variable d'environnement : ce test se relance lui-même avec la sienne,
 /// pour ne jamais toucher à celui de l'utilisateur.
-#[cfg(unix)]
 #[test]
 fn l_agent_ssh_signe_sans_donner_ses_cles() {
     if !Path::new(SSHD).exists() {
@@ -652,7 +651,6 @@ fn l_agent_ssh_signe_sans_donner_ses_cles() {
     assert!(result.status.success() && text.contains("1 passed"), "{text}");
 }
 
-#[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "lancé par l_agent_ssh_signe_sans_donner_ses_cles"]
 async fn agent_isole() {
