@@ -73,7 +73,16 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y ./installateurs/Vortex_*.deb xvfb xdotool
-          xvfb-run -a bash -c 'vortex & for i in $(seq 1 30); do sleep 1; xdotool search --onlyvisible --name "^Vortex$" && exit 0; done; exit 1'
+          cat > essai.sh <<'FIN'
+          vortex > vortex.txt 2>&1 &
+          for i in $(seq 1 40); do
+            sleep 1
+            xdotool search --name '^Vortex$' > /dev/null 2>&1 && exit 0
+          done
+          echo "::error::Fenêtres : $(xdotool search --name . 2>/dev/null | xargs -rn1 xdotool getwindowname | tr '\n' '|') ; $(tail -5 vortex.txt | tr '\n' ' ')"
+          exit 1
+          FIN
+          xvfb-run -a -s '-screen 0 1400x900x24' bash essai.sh
           echo "::notice::La fenêtre de Vortex s'ouvre sous Linux"
       - name: Essayer sous Windows
         if: runner.os == 'Windows'

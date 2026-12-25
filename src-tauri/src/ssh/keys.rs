@@ -87,7 +87,8 @@ fn unusable(message: &str) -> AppError {
 }
 
 fn written(key: &PrivateKey) -> AppResult<Secret> {
-    let text = key.to_openssh(Default::default());
+    // Par défaut, la bibliothèque suit Windows et ses fins de ligne, qu'OpenSSH refuse.
+    let text = key.to_openssh(keys::ssh_key::LineEnding::LF);
     text.map(|text| Secret::new(text.as_str())).map_err(|_| unusable("La clé privée n'a pas pu être écrite."))
 }
 
