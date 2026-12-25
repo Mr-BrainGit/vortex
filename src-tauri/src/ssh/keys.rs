@@ -230,7 +230,7 @@ mod tests {
             let path = dir.path().join(format!("{kind:?}"));
             crate::storage::private_file(&path, private.expose().as_bytes()).unwrap();
             let Ok(read) = Command::new("ssh-keygen").arg("-lf").arg(&path).output() else { return };
-            let read = String::from_utf8(read.stdout).unwrap();
+            let read = String::from_utf8_lossy(&[read.stdout, read.stderr].concat()).into_owned();
             assert!(read.starts_with(&format!("{} {}", info.bits, info.fingerprint)), "{read}");
             assert!(read.contains("poste de travail"), "{read}");
         }

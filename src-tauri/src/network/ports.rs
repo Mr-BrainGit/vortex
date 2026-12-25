@@ -15,7 +15,8 @@ use crate::error::{AppError, AppResult};
 
 pub const MAX_PORTS: usize = 1024;
 const TOGETHER: usize = 48;
-const WAIT: Duration = Duration::from_millis(1500);
+/// Windows insiste deux secondes avant d'annoncer un refus : plus court, un port fermé paraîtrait muet.
+const WAIT: Duration = Duration::from_millis(if cfg!(windows) { 3000 } else { 1500 });
 
 /// Un seul scan à la fois, dans toute l'application.
 static BUSY: Mutex<()> = Mutex::const_new(());

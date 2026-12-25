@@ -71,4 +71,4 @@ jobs:
         run: |
           set -o pipefail
           cargo test --locked --lib --manifest-path src-tauri/Cargo.toml 2>&1 | tee tests.txt || {
-            grep -E "FAILED|panicked|^ *(left|right):|^error" -A2 tests.txt | head -60 | sed 's/^/::error::/'; exit 1; }
+            echo "::error::$(sed -n '/^failures:/,$p' tests.txt | head -120 | perl -0pe 's/\n/%0A/g')"; exit 1; }

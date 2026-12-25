@@ -50,10 +50,11 @@ mod tests {
     fn un_port_ouvert_est_joignable_et_un_port_ferme_est_refuse() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
-        let second = Duration::from_secs(2);
-        assert_eq!(probe("127.0.0.1", port, second), ProbeOutcome::Reachable);
+        // Windows insiste deux secondes avant d'annoncer un refus.
+        let limit = Duration::from_secs(5);
+        assert_eq!(probe("127.0.0.1", port, limit), ProbeOutcome::Reachable);
         // Un port libéré pourrait être repris aussitôt par un autre test. Le port 1 n'est à personne.
-        assert_eq!(probe("127.0.0.1", 1, second), ProbeOutcome::Refused);
+        assert_eq!(probe("127.0.0.1", 1, limit), ProbeOutcome::Refused);
     }
 
     #[test]

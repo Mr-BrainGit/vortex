@@ -82,12 +82,20 @@ jobs:
           $installateur = Get-ChildItem installateurs/*-setup.exe
           Start-Process $installateur.FullName -ArgumentList '/S' -Wait
           Start-Process "$env:LOCALAPPDATA/Vortex/vortex.exe"
-          foreach ($i in 1..30) {
+          # Le greffon d'instance unique a aussi une fenêtre, cachée : on cherche la vraie par son titre.
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $titre = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Vortex')
+          foreach ($i in 1..40) {
             Start-Sleep 1
-            $fenetre = Get-Process vortex -ErrorAction SilentlyContinue | Where-Object MainWindowTitle
-            if ($fenetre) { "::notice::La fenêtre « $($fenetre.MainWindowTitle) » s'ouvre sous Windows"; exit 0 }
+            $fenetre = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', $titre)
+            if ($fenetre -and -not $fenetre.Current.IsOffscreen) {
+              Start-Sleep 5
+              $textes = $fenetre.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 25
+              "::notice::Fenêtre $($fenetre.Current.BoundingRectangle) sous Windows : $($textes -join ' | ')"
+              exit 0
+            }
           }
-          "::error::Aucune fenêtre après 30 secondes"
+          "::error::Aucune fenêtre visible ; processus : $((Get-Process vortex -ErrorAction SilentlyContinue).Count)"
           exit 1
       - name: Essayer sous macOS
         if: runner.os == 'macOS'
