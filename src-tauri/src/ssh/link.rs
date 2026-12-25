@@ -189,8 +189,8 @@ pub struct Reached {
     pub bastion: Option<Link>,
 }
 
-pub trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
-impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
+pub trait Stream: AsyncRead + AsyncWrite + Send + Sync + Unpin {}
+impl<T: AsyncRead + AsyncWrite + Send + Sync + Unpin> Stream for T {}
 
 /// Joint la dernière étape de `route` sans rien lui envoyer. Seuls les bastions parlent SSH.
 /// `bastion` : celui d'un essai précédent, pour ne pas s'y identifier une seconde fois.

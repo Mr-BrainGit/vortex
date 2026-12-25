@@ -57,6 +57,8 @@ export class Session {
   readonly retry = signal<{ attempt: number; seconds: number } | null>(null);
   /** Un programme distant attend un mot de passe, comme `sudo`. */
   readonly passwordPrompt = signal<PasswordPrompt | null>(null);
+  /** Dernier texte copié sur un écran distant, quand le cœur le reçoit lui-même. */
+  readonly copied = signal('');
   /** Envoie le secret proposé. Présent tant que la proposition est affichée. */
   sendPassword: (() => void) | null = null;
   readonly needsAttention = computed(
@@ -88,6 +90,7 @@ export class Session {
     this.step.set(null);
     this.question.set(null);
     this.passwordPrompt.set(null);
+    this.copied.set('');
     this.end.set(null);
     this.status.set('connecting');
     if (again) this.view?.write(LEAVE_MODES);
@@ -215,6 +218,9 @@ export class Session {
         break;
       case 'password_prompt':
         this.passwordPrompt.set(message.prompt);
+        break;
+      case 'copied':
+        this.copied.set(message.text);
         break;
       case 'remembered':
         this.options.remembered?.(message);

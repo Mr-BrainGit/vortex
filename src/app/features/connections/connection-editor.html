@@ -44,7 +44,7 @@
       </span>
     </p>
   }
-  @if (screen() && !throughJump()) {
+  @if (connection.protocol === 'vnc' && !throughJump()) {
     <p
       class="mb-4 flex items-start gap-2 rounded-panel border border-line bg-group px-3.5 py-2.5"
       role="note"
@@ -130,6 +130,9 @@
                 spellcheck="false"
                 maxlength="255"
                 [placeholder]="inherited()?.username?.value ?? 'Demandé à la connexion'"
+                [title]="
+                  connection.protocol === 'rdp' ? 'Avec un domaine : DOMAINE\\utilisateur' : ''
+                "
                 [value]="connection.username ?? ''"
                 (input)="patch({ username: username.value || null })"
               />

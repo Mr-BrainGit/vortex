@@ -5,13 +5,11 @@ use std::sync::Arc;
 
 use des::Des;
 use des::cipher::{Array, BlockCipherEncrypt, KeyInit};
-use rustls::pki_types::ServerName;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio_rustls::TlsConnector;
 
 use crate::error::{AppError, ErrorCode};
 use crate::network::readable;
-use crate::network::trust::Guard;
+use crate::network::trust::{self, Guard};
 use crate::ssh::Stream;
 use crate::storage::Hop;
 
@@ -108,7 +106,7 @@ pub async fn meet(
             if stream.read_u8().await.map_err(cut)? != 1 {
                 return Err(unreadable(hop, "TLS refusé"));
             }
-            let stream = secure(stream, guard, hop).await?;
+            let stream = Box::new(trust::secure(stream, guard, hop).await?);
             return Ok(Met::Peer(Peer { stream, need, encrypted: true, minor }));
         }
         if offered.contains(&PASSWORD) || offered.contains(&NONE) {
@@ -167,20 +165,6 @@ async fn vencrypt(stream: &mut Box<dyn Stream>) -> io::Result<Vec<u32>> {
         kinds.push(stream.read_u32().await?);
     }
     Ok(kinds)
-}
-
-async fn secure(stream: Box<dyn Stream>, guard: &Arc<Guard>, hop: &Hop) -> Result<Box<dyn Stream>, AppError> {
-    let name = ServerName::try_from(hop.host.clone())
-        .map_err(|_| AppError::invalid("Ce nom d'hôte ne peut pas figurer dans un certificat."))?;
-    let connector = TlsConnector::from(Arc::new(guard.config()?));
-    let stream = connector.connect(name, stream).await.map_err(|_| {
-        AppError::new(
-            ErrorCode::SshUnreachable,
-            format!("La protection TLS de « {} » n'a pas pu être établie.", hop.name),
-        )
-        .action("Vérifiez le certificat du serveur VNC.")
-    })?;
-    Ok(Box::new(stream))
 }
 
 async fn reason(stream: &mut Box<dyn Stream>) -> io::Result<String> {

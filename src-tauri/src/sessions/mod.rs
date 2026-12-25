@@ -6,10 +6,12 @@
 mod tests;
 
 use std::collections::HashMap;
+use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use futures_util::FutureExt;
 use tokio::sync::{Notify, mpsc, watch};
 use zeroize::Zeroizing;
 
@@ -21,7 +23,7 @@ use crate::secret::Secret;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
 use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Size, TerminalOptions};
 use crate::storage::{Database, Protocol, Route, SessionState};
-use crate::vnc;
+use crate::{rdp, vnc};
 
 pub enum Purpose {
     /// Terminal d'une connexion enregistrée. `share` reprend la connexion d'une session ouverte
@@ -111,6 +113,18 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn broken() -> AppError {
+    tracing::error!("session interrompue par une erreur interne");
+    AppError::new(ErrorCode::Internal, "Cette session s'est arrêtée sur une erreur interne de Vortex.")
+        .action("Reconnectez-vous. Vos autres sessions ne sont pas touchées.")
+}
+
+/// Écran ouvert, prêt à être montré.
+enum Shown {
+    Vnc(Box<vnc::Screen>),
+    Rdp(Box<rdp::Screen>),
+}
+
 impl Sessions {
     /// Rend la main aussitôt : la suite arrive par `sink`. Doit être appelée dans un contexte Tokio.
     pub fn open(self: &Arc<Self>, request: Request, context: Context, sink: Arc<dyn Sink>) -> AppResult<()> {
@@ -155,8 +169,10 @@ impl Sessions {
             let mut record = None;
             let work =
                 sessions.run(&entry, &route, &purpose, &context, &dialogue, (input, commands), &mut record);
+            // Une bibliothèque prise en défaut par un serveur ferme cette session, sans la laisser en suspens.
+            let work = AssertUnwindSafe(work).catch_unwind();
             let result = tokio::select! {
-                result = work => result,
+                result = work => result.unwrap_or_else(|_| Err(Stop::Error(broken()))),
                 () = entry.cancel.notified() => Err(Stop::Cancelled),
             };
             entry.opened.store(false, Ordering::Relaxed);
@@ -195,12 +211,25 @@ impl Sessions {
             return Ok(End::Exited(None));
         }
         if route.protocol.has_screen() {
-            let screen = vnc::open(context, route, dialogue).await?;
-            sink.event(SessionEvent::Connected { info: screen.info.clone() });
+            let mut input = input;
+            let screen = match route.protocol {
+                Protocol::Rdp => {
+                    Shown::Rdp(Box::new(rdp::open(context, route, dialogue, &mut input.size).await?))
+                }
+                _ => Shown::Vnc(Box::new(vnc::open(context, route, dialogue).await?)),
+            };
+            let info = match &screen {
+                Shown::Rdp(screen) => &screen.info,
+                Shown::Vnc(screen) => &screen.info,
+            };
+            sink.event(SessionEvent::Connected { info: info.clone() });
             let Purpose::Screen { connection_id } = purpose else { return Ok(End::Exited(None)) };
             *record = context.database.session_started(connection_id).ok();
             entry.opened.store(true, Ordering::Relaxed);
-            let end = screen.run(commands, &entry.backlog, &*sink).await?;
+            let end = match screen {
+                Shown::Rdp(screen) => screen.run(commands, input, &entry.backlog, &*sink).await?,
+                Shown::Vnc(screen) => screen.run(commands, &entry.backlog, &*sink).await?,
+            };
             if matches!(end, End::Lost) {
                 return Err(Stop::Error(cut(route)));
             }

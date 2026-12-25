@@ -45,7 +45,7 @@ Le fichier `.AppImage` se lance sans installation, après l'avoir rendu exécuta
 ## Ajouter ses serveurs
 
 **Importer.** Choisissez « Importer des connexions ». Vortex propose les serveurs trouvés dans `~/.ssh/config`. Vous
-pouvez aussi choisir un export MobaXterm (`.mxtsessions`) ou un export Vortex. Un aperçu montre ce qui sera ajouté. Le
+pouvez aussi choisir un export MobaXterm (`.mxtsessions`, sessions SSH, RDP et VNC) ou un export Vortex. Un aperçu montre ce qui sera ajouté. Le
 fichier d'origine n'est pas modifié, et aucun mot de passe n'est repris.
 
 **Créer.** Choisissez « Nouvelle connexion », puis donnez au moins un hôte. Le reste est facultatif :
@@ -105,6 +105,21 @@ l'écran déjà ouvert, sans en chasser la personne qui l'utilise.
   dernier texte copié là-bas.
 - **Autres boutons.** Envoyer Ctrl+Alt+Suppr, regarder sans agir, et adapter l'image à la fenêtre.
 - **Vers un Mac.** Dans les réglages du partage d'écran du Mac, autorisez le contrôle par mot de passe VNC.
+
+### Bureau à distance par RDP
+
+Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur Linux équipé de xrdp. Le port habituel est 3389.
+
+- **Compte.** Pour un compte de domaine, écrivez `DOMAINE\utilisateur`. Le mot de passe peut venir du coffre.
+- **Certificat.** Un PC Windows présente le plus souvent un certificat que votre ordinateur ne connaît pas. Vortex montre
+  son empreinte et attend votre accord avant d'envoyer le mot de passe. Il redemande si le certificat change.
+- **Taille.** Le bureau prend la taille du panneau et la suit, si le serveur le permet.
+- **Clavier.** Les caractères arrivent tels que vous les tapez. Pour les raccourcis, Vortex annonce au serveur la
+  disposition de la langue de votre système.
+- **Copier et coller.** Comme en VNC, un bouton envoie votre presse-papiers et un autre récupère le texte copié là-bas. Les
+  fichiers ne passent pas.
+- **Pas repris :** le son, les imprimantes, les disques, plusieurs écrans et les passerelles RD Gateway. Un bastion SSH
+  fonctionne.
 
 ## Travailler dans le terminal
 

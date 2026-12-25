@@ -95,6 +95,7 @@ export class ConnectionEditor {
     { value: 'ftps', label: 'FTPS' },
     { value: 'ftp', label: 'FTP' },
     { value: 'vnc', label: 'VNC' },
+    { value: 'rdp', label: 'RDP' },
     { value: 'telnet', label: 'Telnet' },
     { value: 'serial', label: 'Port série' },
   ];

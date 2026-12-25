@@ -264,7 +264,7 @@ export class Sessions {
       api: this.api,
       start: (id, size, receive) => {
         const shared = share?.session.handle || null;
-        if (kind === 'screen') return this.api.openScreen(id, connectionId, receive);
+        if (kind === 'screen') return this.api.openScreen(id, connectionId, size, receive);
         return kind === 'files'
           ? this.api.openFiles(id, connectionId, shared, receive)
           : this.api.openSession(id, connectionId, shared, size, receive);

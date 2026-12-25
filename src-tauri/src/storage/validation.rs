@@ -78,7 +78,10 @@ pub fn serial(options: &SerialOptions) -> AppResult<()> {
 
 pub fn username(value: Option<&str>) -> AppResult<Option<String>> {
     let value = optional(value, "L'utilisateur", Text::Line(255))?;
-    if value.as_deref().is_some_and(|v| v.starts_with('-') || v.contains(char::is_whitespace)) {
+    if value
+        .as_deref()
+        .is_some_and(|v| v.starts_with('-') || v.contains(|c: char| c.is_whitespace() && c != ' '))
+    {
         return Err(AppError::invalid("L'utilisateur n'est pas valide."));
     }
     Ok(value)
@@ -142,6 +145,9 @@ mod tests {
     fn un_utilisateur_ne_peut_pas_passer_pour_une_option() {
         assert!(username(Some("-l")).is_err());
         assert_eq!(username(Some(r"DOMAINE\jean")).unwrap().unwrap(), r"DOMAINE\jean");
+        assert!(username(Some("a\tb")).is_err());
+        // Un compte Windows peut contenir une espace.
+        assert_eq!(username(Some("Jean Petit")).unwrap().unwrap(), "Jean Petit");
         assert_eq!(username(Some("  ")).unwrap(), None);
     }
 

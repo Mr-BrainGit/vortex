@@ -11,7 +11,7 @@ use crate::error::{AppError, AppResult};
 
 text_enum! {
     /// Les autres protocoles du schéma seront ajoutés avec leur prise en charge réelle.
-    Protocol { Ssh = "ssh", Sftp = "sftp", Ftp = "ftp", Ftps = "ftps", Vnc = "vnc", Telnet = "telnet", Serial = "serial" }
+    Protocol { Ssh = "ssh", Sftp = "sftp", Ftp = "ftp", Ftps = "ftps", Vnc = "vnc", Rdp = "rdp", Telnet = "telnet", Serial = "serial" }
 }
 
 text_enum! {
@@ -107,7 +107,7 @@ impl Protocol {
 
     /// Écran distant, dans une fenêtre de Vortex.
     pub fn has_screen(self) -> bool {
-        self == Self::Vnc
+        matches!(self, Self::Vnc | Self::Rdp)
     }
 
     pub fn has_terminal(self) -> bool {

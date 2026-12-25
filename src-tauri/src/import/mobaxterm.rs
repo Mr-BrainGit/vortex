@@ -1,9 +1,9 @@
-//! Exports MobaXterm (`.mxtsessions`) et `MobaXterm.ini`. Seules les sessions SSH sont reprises.
+//! Exports MobaXterm (`.mxtsessions`) et `MobaXterm.ini`. Les sessions SSH, RDP et VNC sont reprises.
 //! Le format n'est pas publié. Cette lecture suit une description communautaire :
 //! https://gist.github.com/Ruzgfpegk/ab597838e4abbe8de30d7224afd062ea
 
 use super::{draft, item, link_jump};
-use crate::storage::{AuthMethod, ImportPreview, SkippedEntry};
+use crate::storage::{AuthMethod, ImportPreview, Protocol, SkippedEntry};
 
 /// UTF-8 si le contenu est valide, sinon Windows-1252, le jeu de caractères de MobaXterm.
 pub fn decode(bytes: &[u8]) -> String {
@@ -65,6 +65,22 @@ pub fn parse(text: &str) -> ImportPreview {
         let Some((name, value)) = split(line) else { continue };
         let fields: Vec<&str> = value.split('#').nth(2).unwrap_or_default().split('%').collect();
         let field = |index: usize| fields.get(index).copied().unwrap_or_default().trim();
+        // Bureau à distance : seuls l'adresse et l'utilisateur ont une place connue.
+        if let Some((protocol, port)) = match field(0) {
+            "4" => Some((Protocol::Rdp, 3389)),
+            "5" => Some((Protocol::Vnc, 5900)),
+            _ => None,
+        } {
+            let mut connection = draft(name, field(1));
+            (connection.protocol, connection.auth_method) = (protocol, AuthMethod::Password);
+            connection.port = field(2).parse().unwrap_or(port);
+            connection.username = username(field(3)).filter(|_| protocol == Protocol::Rdp);
+            let mut entry = item(format!("moba:{number}"), connection);
+            entry.folder_path.clone_from(&folder);
+            entry.warnings = vec!["Un éventuel bastion SSH n'est pas repris.".to_owned()];
+            preview.push(entry);
+            continue;
+        }
         if field(0) != "0" {
             preview.skipped.push(SkippedEntry {
                 name: name.to_owned(),
@@ -128,6 +144,7 @@ SubRep=PROD\\Web\r
 ImgNum=41\r
 a=b= ; logout#109#0%web%22%<default>%%-1%-1%cd /srv __PTVIRG__ ls%bastion%2200%ops%0%0%0%_CurrentDrive_:\\cles\\web.ppk%%-1%0%0%0%%1080#x#0#Frontal __DIEZE__1#-1\r
 Bureau=#91#4%192.0.2.50%3389%admin#x\r
+Vieux=#98#1%192.0.2.60%23%%#x\r
 [Misc]\r
 Autre=#109#0%ignore%22%x\r
 ";
@@ -136,7 +153,7 @@ Autre=#109#0%ignore%22%x\r
     fn les_sessions_ssh_les_dossiers_et_le_bastion_sont_repris() {
         let preview = parse(EXPORT);
         let names: Vec<_> = preview.items.iter().map(|i| i.connection.name.as_str()).collect();
-        assert_eq!(names, ["Deck", "a=b", "Bastion bastion"]);
+        assert_eq!(names, ["Deck", "a=b", "Bureau", "Bastion bastion"]);
         assert_eq!(preview.items[0].connection.port, 2222);
 
         let web = &preview.items[1];
@@ -145,11 +162,14 @@ Autre=#109#0%ignore%22%x\r
         assert_eq!(web.connection.options.startup_command.as_deref(), Some("cd /srv ; ls"));
         assert_eq!(web.connection.options.key_path.as_deref(), Some(r"C:\cles\web.ppk"));
         assert_eq!(web.connection.description.as_deref(), Some("Frontal #1"));
-        assert_eq!(web.jump_key.as_ref(), Some(&preview.items[2].key));
-        assert_eq!(preview.items[2].connection.port, 2200);
-        assert_eq!(preview.items[2].connection.username.as_deref(), Some("ops"));
-        assert_eq!(preview.skipped[0].name, "Bureau");
+        assert_eq!(web.jump_key.as_ref(), Some(&preview.items[3].key));
+        assert_eq!(preview.items[3].connection.port, 2200);
+        assert_eq!(preview.items[3].connection.username.as_deref(), Some("ops"));
+        assert_eq!(preview.skipped[0].name, "Vieux");
         assert_eq!(preview.skipped.len(), 1);
+        let desktop = &preview.items[2].connection;
+        assert_eq!((desktop.protocol, desktop.port), (Protocol::Rdp, 3389));
+        assert_eq!(desktop.username.as_deref(), Some("admin"));
     }
 
     #[test]

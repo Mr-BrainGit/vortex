@@ -4,6 +4,7 @@
 mod files;
 mod ftp;
 mod plain;
+mod rdp;
 mod tools;
 mod vnc;
 

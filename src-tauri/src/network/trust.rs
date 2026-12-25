@@ -8,10 +8,13 @@ use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, Server
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
 use rustls_platform_verifier::Verifier;
+use tokio_rustls::TlsConnector;
+use tokio_rustls::client::TlsStream;
 
 use super::failed;
 use super::tls::{describe, explain, provider};
-use crate::error::{AppError, AppResult};
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::ssh::Stream;
 use crate::ssh::dialogue::{Answer, Dialogue, Question, Stop, unexpected};
 use crate::storage::{Database, Hop};
 
@@ -69,6 +72,24 @@ impl Guard {
 
 fn unavailable(error: rustls::Error) -> AppError {
     failed("Ce système ne peut pas vérifier de certificat.").detail(error.to_string())
+}
+
+/// Établit TLS avec le serveur, sous la surveillance de `guard`.
+pub async fn secure(
+    stream: Box<dyn Stream>,
+    guard: &Arc<Guard>,
+    hop: &Hop,
+) -> AppResult<TlsStream<Box<dyn Stream>>> {
+    let name = ServerName::try_from(hop.host.clone())
+        .map_err(|_| AppError::invalid("Ce nom d'hôte ne peut pas figurer dans un certificat."))?;
+    let connector = TlsConnector::from(Arc::new(guard.config()?));
+    connector.connect(name, stream).await.map_err(|_| {
+        AppError::new(
+            ErrorCode::SshUnreachable,
+            format!("La protection TLS de « {} » n'a pas pu être établie.", hop.name),
+        )
+        .action("Vérifiez le certificat du serveur.")
+    })
 }
 
 impl fmt::Debug for Guard {

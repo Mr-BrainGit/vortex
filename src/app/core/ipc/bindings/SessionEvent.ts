@@ -7,4 +7,4 @@ import type { PasswordPrompt } from "./PasswordPrompt";
 import type { Question } from "./Question";
 import type { Step } from "./Step";
 
-export type SessionEvent = { "kind": "step", server: string, step: Step, } | { "kind": "question", id: number, question: Question, } | { "kind": "connected", info: Connected, } | { "kind": "remembered", name: string, error: AppError | null, } | { "kind": "password_prompt", prompt: PasswordPrompt | null, } | { "kind": "ended", outcome: Outcome, exitStatus: number | null, error: AppError | null, hostKey: HostKeyAlert | null, };
+export type SessionEvent = { "kind": "step", server: string, step: Step, } | { "kind": "question", id: number, question: Question, } | { "kind": "connected", info: Connected, } | { "kind": "remembered", name: string, error: AppError | null, } | { "kind": "password_prompt", prompt: PasswordPrompt | null, } | { "kind": "copied", text: string, } | { "kind": "ended", outcome: Outcome, exitStatus: number | null, error: AppError | null, hostKey: HostKeyAlert | null, };

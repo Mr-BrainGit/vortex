@@ -27,7 +27,8 @@ pub struct TerminalSize {
 
 impl From<TerminalSize> for Size {
     fn from(size: TerminalSize) -> Self {
-        Self { columns: size.columns.clamp(2, 1000), rows: size.rows.clamp(1, 1000) }
+        // En lettres pour un terminal, en points pour un écran distant.
+        Self { columns: size.columns.clamp(2, 8192), rows: size.rows.clamp(1, 8192) }
     }
 }
 
@@ -73,13 +74,14 @@ pub async fn session_open(
     state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
 }
 
-/// Écran d'une connexion VNC. Les images arrivent en octets par le canal.
+/// Écran d'une connexion VNC ou RDP. `size` : place disponible, que RDP adopte. Les images arrivent en octets par le canal.
 #[tauri::command]
 pub async fn screen_open(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
     connection_id: String,
+    size: TerminalSize,
     channel: Channel<InvokeResponseBody>,
 ) -> AppResult<()> {
     let database = state.database()?;
@@ -88,7 +90,7 @@ pub async fn screen_open(
     }
     let route = database.route(&connection_id)?;
     let purpose = Purpose::Screen { connection_id };
-    let request = Request { id, route, purpose, size: Size { columns: 80, rows: 24 } };
+    let request = Request { id, route, purpose, size: size.into() };
     state.sessions.open(request, context(&app, &state)?, Arc::new(ChannelSink(channel)))
 }
 

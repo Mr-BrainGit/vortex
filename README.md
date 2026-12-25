@@ -9,7 +9,7 @@ terminal. Une boîte à outils réunit seize outils réseau, sécurité et donn�
 à la demande.
 
 État : [version 0.1.0](https://github.com/Mr-BrainGit/vortex/releases), première version publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
-historique local des commandes et RDP. VNC, FTP, FTPS, Telnet et le port série sont dans le code, pas encore dans une version.
+historique local des commandes. RDP, VNC, FTP, FTPS, Telnet et le port série sont dans le code, pas encore dans une version.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Sécurité : protections, audit et limites](docs/securite.md)
@@ -25,6 +25,7 @@ historique local des commandes et RDP. VNC, FTP, FTPS, Telnet et le port série 
 | `npm run test:rust`   | Tests du cœur, et régénération des types TypeScript                                |
 | `npm run lint`        | ESLint et Clippy                                                                   |
 | `scripts/test-ftp.sh` | Fichiers par FTP et FTPS, sur vsftpd, ProFTPD et Pure-FTPd dans Docker             |
+| `scripts/test-rdp.sh` | Bureau à distance, avec et sans NLA, sur xrdp et FreeRDP dans Docker               |
 | `scripts/test-ssh.sh` | Mot de passe, coffre, sudo et couleurs, sur un serveur OpenSSH jetable dans Docker |
 | `scripts/test-vnc.sh` | Écran distant, avec et sans TLS, sur TigerVNC dans Docker                          |
 
@@ -43,7 +44,7 @@ src-tauri/
   migrations/ schéma SQLite, un fichier numéroté par évolution
   src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
               network (outils réseau), ssh (protocole et clés), sessions (cycle de vie),
-              plain (Telnet et port série), files (SFTP, FTP et transferts), vnc (écran distant),
+              plain (Telnet et port série), files (SFTP, FTP et transferts), vnc et rdp (écran distant),
               monitor (supervision),
               vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
 e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
@@ -176,6 +177,12 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   un début d'échange sans sécurité, joué dans l'interface (`screen-channel.ts`), et ne voit donc aucun mot de passe. TLS
   sans certificat est refusé, car il ne dit pas à qui l'on parle. Le chiffrement DES du mot de passe VNC vient de `des`
   (MIT ou Apache-2.0).
+- **RDP.** Par IronRDP (`ironrdp`, `ironrdp-tokio`, MIT ou Apache-2.0), sans son module TLS : le certificat passe par
+  `network/trust.rs`, comme les autres. Le cœur décode l'image et la redonne dans le langage de VNC (`rdp/viewer.rs`) :
+  un seul panneau d'écran sert aux deux protocoles. NLA et TLS sont acceptés, l'ancienne protection RDP jamais. Ni son,
+  ni disque, ni imprimante, ni canal graphique EGFX : chaque canal ouvert est une surface d'attaque de plus. La fin d'un
+  changement de taille est lue par Vortex (`rdp/session.rs`), car xrdp l'envoie compressée, ce qu'IronRDP refuse.
+  `sys-locale` (MIT ou Apache-2.0) donne la langue, dont vient la disposition de clavier annoncée.
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
 

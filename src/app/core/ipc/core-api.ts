@@ -147,10 +147,11 @@ export class CoreApi {
   openScreen(
     id: string,
     connectionId: string,
+    size: TerminalSize,
     receive: (message: SessionMessage) => void,
   ): Promise<void> {
     const channel = new Channel<SessionMessage>(receive);
-    return this.call('screen_open', { id, connectionId, channel });
+    return this.call('screen_open', { id, connectionId, size, channel });
   }
 
   sendScreen(id: string, bytes: Uint8Array): Promise<void> {

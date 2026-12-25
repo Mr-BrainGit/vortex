@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -51,12 +52,17 @@ export class ScreenPane {
   private rfb: RFB | null = null;
 
   constructor() {
+    const destroyed = inject(DestroyRef);
     effect((onCleanup) => {
       const { session } = this.pane();
       if (session.status() !== 'connected') return;
       const target = this.target().nativeElement;
       untracked(() => this.show(target));
       onCleanup(() => this.hide());
+    });
+    effect(() => {
+      const text = this.pane().session.copied();
+      if (text) this.view().copied.set(text);
     });
     effect(() => {
       const [fit, watching] = [this.view().fit(), this.view().watching()];
@@ -69,7 +75,14 @@ export class ScreenPane {
         untracked(() => requestAnimationFrame(() => this.takeFocus()));
       }
     });
-    inject(DestroyRef).onDestroy(() => this.hide());
+    // Un serveur RDP adapte son écran à la place disponible, dès la connexion.
+    afterNextRender(() => {
+      const target = this.target().nativeElement;
+      const observer = new ResizeObserver(() => this.measure(target));
+      observer.observe(target);
+      destroyed.onDestroy(() => observer.disconnect());
+    });
+    destroyed.onDestroy(() => this.hide());
   }
 
   private show(target: HTMLElement): void {
@@ -88,7 +101,7 @@ export class ScreenPane {
         new AppFailure({
           code: 'ssh_protocol',
           message: 'L’image envoyée par ce serveur n’a pas pu être affichée.',
-          action: 'Reconnectez-vous. Si l’erreur revient, vérifiez les réglages du serveur VNC.',
+          action: 'Reconnectez-vous. Si l’erreur revient, vérifiez les réglages du serveur.',
           detail: null,
         }),
       );
@@ -97,7 +110,8 @@ export class ScreenPane {
     rfb.addEventListener('connect', () => {
       if (this.rfb !== rfb) return;
       view.remote.set({
-        paste: (text) => rfb.clipboardPasteFrom(text),
+        // RDP confie le texte au cœur, qui le propose au serveur sans perdre d'accent.
+        paste: (text) => (this.adapts() ? session.write(text) : rfb.clipboardPasteFrom(text)),
         ctrlAltDel: () => rfb.sendCtrlAltDel(),
         focus: () => rfb.focus({ preventScroll: true }),
       });
@@ -113,6 +127,15 @@ export class ScreenPane {
       text: () => '',
     });
     channel.start();
+  }
+
+  private readonly adapts = computed(() => this.pane().server().connection.protocol === 'rdp');
+
+  private measure({ clientWidth, clientHeight }: HTMLElement): void {
+    // Un onglet caché n'a pas de taille.
+    if (this.adapts() && clientWidth && clientHeight) {
+      this.pane().session.resize({ columns: clientWidth, rows: clientHeight });
+    }
   }
 
   private hide(): void {

@@ -58,6 +58,9 @@ tokio-serial = { version = "5.5", default-features = false }
 serialport = { version = "4.10", default-features = false }
 suppaftp = { version = "13.1", default-features = false, features = ["deprecated", "tokio-rustls-ring"] }
 des = "0.9"
+ironrdp = { version = "0.19", default-features = false, features = ["core", "connector", "session", "graphics", "input", "pdu", "cliprdr", "displaycontrol", "dvc", "svc"] }
+sys-locale = "0.3"
+ironrdp-tokio = { version = "0.14", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "objc2-core-foundation"] }

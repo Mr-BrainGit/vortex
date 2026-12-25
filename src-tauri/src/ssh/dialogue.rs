@@ -192,6 +192,10 @@ pub enum SessionEvent {
     PasswordPrompt {
         prompt: Option<PasswordPrompt>,
     },
+    /// Texte copié sur un écran distant.
+    Copied {
+        text: String,
+    },
     Ended {
         outcome: Outcome,
         exit_status: Option<u32>,

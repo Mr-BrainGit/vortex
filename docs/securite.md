@@ -5,18 +5,18 @@ développement. Ce n'est pas un audit indépendant : il en faudrait un avant un 
 
 ## Ce qui est protégé, et comment
 
-| Risque                              | Protection                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Vol des fichiers de l'ordinateur    | Secrets chiffrés en AES-256-GCM, clé protégée par Argon2id                                         |
-| Faux serveur                        | Clé inconnue montrée avant tout envoi, clé changée toujours bloquante                              |
-| Serveur malveillant                 | Noms de fichiers vérifiés, caractères d'échappement filtrés, liens cachés inactifs                 |
-| Injection de commandes              | Aucun shell local. Programmes appelés par chemin complet, avec une adresse IP déjà résolue         |
-| Injection SQL                       | Requêtes préparées partout                                                                         |
-| Page étrangère dans la fenêtre      | CSP stricte, et navigation limitée à l'interface livrée                                            |
-| Certificat TLS invalide             | Refusé, sauf accord donné en FTPS ou VNC pour ce certificat précis, après affichage de l'empreinte |
-| Protocole non chiffré               | Telnet désactivé par défaut. FTP et VNC annoncés à la création. Mention pendant toute la session   |
-| Fuite par les journaux              | Ni secret, ni adresse, ni nom d'utilisateur                                                        |
-| Dépendance compromise ou vulnérable | Versions verrouillées, licences relues, bases OSV et npm consultées                                |
+| Risque                              | Protection                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Vol des fichiers de l'ordinateur    | Secrets chiffrés en AES-256-GCM, clé protégée par Argon2id                                              |
+| Faux serveur                        | Clé inconnue montrée avant tout envoi, clé changée toujours bloquante                                   |
+| Serveur malveillant                 | Noms de fichiers vérifiés, caractères d'échappement filtrés, liens cachés inactifs                      |
+| Injection de commandes              | Aucun shell local. Programmes appelés par chemin complet, avec une adresse IP déjà résolue              |
+| Injection SQL                       | Requêtes préparées partout                                                                              |
+| Page étrangère dans la fenêtre      | CSP stricte, et navigation limitée à l'interface livrée                                                 |
+| Certificat TLS invalide             | Refusé, sauf accord donné en FTPS, VNC ou RDP pour ce certificat précis, après affichage de l'empreinte |
+| Protocole non chiffré               | Telnet désactivé par défaut. FTP et VNC annoncés à la création. Mention pendant toute la session        |
+| Fuite par les journaux              | Ni secret, ni adresse, ni nom d'utilisateur                                                             |
+| Dépendance compromise ou vulnérable | Versions verrouillées, licences relues, bases OSV et npm consultées                                     |
 
 ## Points corrigés pendant l'audit
 
@@ -44,8 +44,14 @@ avec des milliers d'entrées abîmées, à chaque passage des tests.
 - Un gestionnaire d'historique du presse-papiers peut garder une copie d'un secret copié.
 - Les certificats d'autorité de `known_hosts` (`@cert-authority`) sont ignorés : la clé est alors demandée.
 - Si une future version modifie la base, la copie faite avant la migration garde l'ancienne clé chiffrée du coffre.
+- En RDP, l'ancienne protection sans certificat est toujours refusée. Un serveur sans identification préalable (NLA) reçoit
+  le mot de passe par TLS, une fois son certificat vérifié. Pour un compte de domaine, l'ordinateur peut chercher le
+  contrôleur du domaine par DNS, même derrière un bastion.
 - Trois dépendances indirectes, sous Linux seulement, ne sont plus maintenues (RUSTSEC-2026-0370 à 0372). Aucune faille
   n'y est connue.
+- La bibliothèque d'identification de RDP embarque la lecture des cartes à puce, dont Vortex ne se sert pas. Elle amène
+  `heapless`, `atomic-polyfill` et `pin-utils`, signalées comme fragiles ou plus maintenues (RUSTSEC-2023-0089,
+  RUSTSEC-2026-0441 et 0574 à 0582). Aucune version corrigée n'est encore reprise par cette bibliothèque.
 - Les installateurs ne sont pas signés par un éditeur reconnu. Chacun est accompagné de son empreinte SHA-256.
 
 ## Signaler une faille

@@ -10,6 +10,7 @@ mod login;
 mod monitor;
 mod network;
 mod plain;
+mod rdp;
 mod secret;
 mod sessions;
 mod ssh;
