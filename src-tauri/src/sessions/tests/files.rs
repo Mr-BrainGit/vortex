@@ -8,7 +8,7 @@ use crate::sftp::transfers::{Order, Side, TransferStart, TransferState, Transfer
 use crate::sftp::{Conflict, FileKind, Remote};
 
 /// Un terminal sans commande, le service SFTP sinon.
-const SFTP: &str = "Subsystem sftp sftp\n\
+pub const SFTP: &str = "Subsystem sftp sftp\n\
     ForceCommand if [ -n \"$SSH_ORIGINAL_COMMAND\" ]; then for s in /usr/libexec/sftp-server \
     /usr/lib/openssh/sftp-server; do [ -x $s ] && exec $s; done; else exec /bin/sh -i; fi";
 

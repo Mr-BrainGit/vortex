@@ -23,7 +23,7 @@ pub enum SecretField {
 }
 
 /// Dériver une clé prend une demi-seconde : ce travail a son propre fil.
-async fn derive<T: Send + 'static>(
+pub(super) async fn derive<T: Send + 'static>(
     state: &AppState,
     work: impl FnOnce(&Vault) -> AppResult<T> + Send + 'static,
 ) -> AppResult<T> {

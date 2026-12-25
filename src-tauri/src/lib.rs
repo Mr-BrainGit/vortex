@@ -3,6 +3,7 @@
 mod commands;
 mod error;
 mod import;
+mod monitor;
 mod network;
 mod secret;
 mod sessions;
@@ -74,6 +75,14 @@ pub fn run() -> tauri::Result<()> {
             commands::exchange::connections_export,
             commands::exchange::key_file_pick,
             commands::network::connection_probe,
+            commands::network::tool_stop,
+            commands::network::tcp_test,
+            commands::network::route_probe,
+            commands::network::dns_lookup,
+            commands::network::whois_lookup,
+            commands::network::port_scan,
+            commands::network::tls_inspect,
+            commands::network::http_send,
             commands::sessions::session_open,
             commands::sessions::session_test,
             commands::sessions::session_answer,
@@ -82,6 +91,8 @@ pub fn run() -> tauri::Result<()> {
             commands::sessions::session_resize,
             commands::sessions::session_acknowledge,
             commands::sessions::session_close,
+            commands::sessions::monitor_commands,
+            commands::sessions::session_measure,
             commands::sessions::host_key_replace,
             commands::sessions::session_history_get,
             commands::sessions::session_history_clear,
@@ -89,6 +100,8 @@ pub fn run() -> tauri::Result<()> {
             commands::workspaces::workspace_save,
             commands::workspaces::workspace_delete,
             commands::terminal::terminal_export,
+            commands::documents::document_open,
+            commands::documents::document_save,
             commands::vault::vault_status,
             commands::vault::vault_create,
             commands::vault::vault_unlock,
@@ -107,6 +120,11 @@ pub fn run() -> tauri::Result<()> {
             commands::vault::vault_export,
             commands::vault::vault_import,
             commands::vault::session_send_secret,
+            commands::keys::ssh_keys_get,
+            commands::keys::ssh_key_generate,
+            commands::keys::ssh_key_import,
+            commands::keys::ssh_key_export,
+            commands::keys::ssh_key_install,
             commands::files::files_open,
             commands::files::remote_list,
             commands::files::remote_create,

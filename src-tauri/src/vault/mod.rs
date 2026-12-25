@@ -239,6 +239,11 @@ impl Vault {
         Ok(())
     }
 
+    /// Échoue si le coffre est verrouillé.
+    pub fn check_open(&self) -> AppResult<()> {
+        self.key().map(drop)
+    }
+
     /// Demandé avant une opération qui ferait sortir tout le coffre.
     pub fn verify(&self, password: &Secret) -> AppResult<()> {
         self.key_from(password, &self.meta()?).map(|_| ())

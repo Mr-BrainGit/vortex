@@ -2,6 +2,7 @@
 //! Sans `sshd` installé, ces tests ne vérifient rien et le disent.
 
 mod files;
+mod tools;
 
 use std::fs;
 use std::path::{Path, PathBuf};

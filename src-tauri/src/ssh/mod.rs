@@ -10,7 +10,9 @@ mod link;
 mod prompts;
 mod shell;
 
-pub use keys::public_key;
+pub use keys::{
+    KeyInfo, KeyKind, LocalKey, describe, generate, local_keys, protect, public_key, read_key_file,
+};
 pub use link::{Context, Link, connect};
 #[cfg(test)]
 pub use prompts::PasswordPrompt;

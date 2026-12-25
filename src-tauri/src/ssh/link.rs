@@ -71,18 +71,23 @@ impl Link {
     }
 
     async fn probe(&self) -> Option<Shell> {
+        Shell::from_probe(&self.run(PROBE, 4096).await?)
+    }
+
+    /// Exécute une commande hors du terminal et rend sa sortie, coupée à `limit` octets.
+    /// `command` vient toujours de Vortex : aucune saisie ne doit y entrer.
+    pub async fn run(&self, command: &str, limit: usize) -> Option<String> {
         let mut channel = self.handle.channel_open_session().await.ok()?;
-        channel.exec(true, PROBE).await.ok()?;
+        channel.exec(true, command).await.ok()?;
         let mut answer = Vec::new();
         // Jusqu'à la fermeture du canal : certains serveurs n'en acceptent qu'un à la fois.
         while let Some(message) = channel.wait().await {
-            if let ChannelMsg::Data { data } = message
-                && answer.len() < 4096
-            {
-                answer.extend_from_slice(&data);
+            if let ChannelMsg::Data { data } = message {
+                let room = limit.saturating_sub(answer.len()).min(data.len());
+                answer.extend_from_slice(&data[..room]);
             }
         }
-        Shell::from_probe(&String::from_utf8_lossy(&answer))
+        Some(String::from_utf8_lossy(&answer).into_owned())
     }
 
     pub async fn open_channel(&self) -> Result<Channel<client::Msg>, AppError> {

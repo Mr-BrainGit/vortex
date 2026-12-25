@@ -2,8 +2,10 @@
 
 pub mod app;
 pub mod dashboard;
+pub mod documents;
 pub mod exchange;
 pub mod files;
+pub mod keys;
 pub mod library;
 pub mod network;
 pub mod sessions;

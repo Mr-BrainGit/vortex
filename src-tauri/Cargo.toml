@@ -30,7 +30,7 @@ uuid = { version = "1.30", features = ["v7"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 russh = { version = "0.67", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "cipher-aes-cbc", "kex-dh", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
-tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros", "fs", "io-util"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros", "fs", "io-util", "process"] }
 zeroize = "1"
 encoding_rs = "0.8"
 hmac = "0.13"
@@ -46,6 +46,12 @@ arboard = { version = "3.7", default-features = false }
 russh-sftp = "4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 unicode-normalization = "0.1"
+hickory-resolver = { version = "0.26", default-features = false, features = ["system-config", "tokio"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "ring"] }
+tokio-rustls = { version = "0.26", default-features = false }
+rustls-platform-verifier = "0.7"
+x509-parser = "0.18"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "gzip", "charset"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "objc2-core-foundation"] }
@@ -68,6 +74,13 @@ expect_used = "deny"
 [profile.dev.package.argon2]
 opt-level = 3
 [profile.dev.package.blake2]
+opt-level = 3
+# De même pour trouver les nombres premiers d'une clé RSA.
+[profile.dev.package.rsa]
+opt-level = 3
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+[profile.dev.package.crypto-primes]
 opt-level = 3
 
 [profile.release]

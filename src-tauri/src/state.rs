@@ -4,7 +4,9 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::commands::documents::Documents;
 use crate::error::{AppError, AppResult};
+use crate::network::runs::Runs;
 use crate::sessions::Sessions;
 use crate::sftp::local::Local;
 use crate::sftp::transfers::Transfers;
@@ -27,6 +29,8 @@ pub struct AppState {
     pub sessions: Arc<Sessions>,
     pub local: Arc<Local>,
     pub transfers: Arc<Transfers>,
+    pub runs: Runs,
+    pub documents: Documents,
     pub clipboard: SecretClipboard,
     pub logging: Logging,
     pub data_dir: PathBuf,
@@ -77,6 +81,8 @@ impl AppState {
             sessions: Arc::default(),
             local: Arc::new(Local::new(data_dir.clone())),
             transfers,
+            runs: Runs::default(),
+            documents: Documents::default(),
             clipboard: SecretClipboard::default(),
             logging,
             data_dir,

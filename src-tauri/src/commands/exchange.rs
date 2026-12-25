@@ -26,7 +26,7 @@ pub(super) async fn pick(builder: FileDialogBuilder<tauri::Wry>) -> AppResult<Op
     Ok(blocking(move || builder.blocking_pick_file()).await?.and_then(|path| path.into_path().ok()))
 }
 
-fn home(app: &AppHandle) -> AppResult<PathBuf> {
+pub(super) fn home(app: &AppHandle) -> AppResult<PathBuf> {
     app.path()
         .home_dir()
         .map_err(|_| AppError::new(ErrorCode::StorageUnavailable, "Votre dossier personnel est introuvable."))

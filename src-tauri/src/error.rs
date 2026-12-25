@@ -36,6 +36,8 @@ pub enum ErrorCode {
     /// Un fichier porte déjà ce nom, ou a changé depuis sa lecture.
     FileConflict,
     FileFailed,
+    /// Outil réseau : hôte introuvable, muet, ou réponse inutilisable.
+    NetworkFailed,
     Internal,
 }
 

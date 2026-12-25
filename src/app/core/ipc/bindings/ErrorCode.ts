@@ -3,4 +3,4 @@
 /**
  * Codes stables : l'interface et la documentation s'appuient dessus.
  */
-export type ErrorCode = "storage_unavailable" | "storage_too_recent" | "storage_failed" | "invalid_input" | "not_found" | "ssh_unreachable" | "ssh_host_key" | "ssh_authentication" | "ssh_key_file" | "ssh_agent" | "ssh_protocol" | "ssh_interrupted" | "vault_locked" | "vault_password" | "vault_damaged" | "file_denied" | "file_conflict" | "file_failed" | "internal";
+export type ErrorCode = "storage_unavailable" | "storage_too_recent" | "storage_failed" | "invalid_input" | "not_found" | "ssh_unreachable" | "ssh_host_key" | "ssh_authentication" | "ssh_key_file" | "ssh_agent" | "ssh_protocol" | "ssh_interrupted" | "vault_locked" | "vault_password" | "vault_damaged" | "file_denied" | "file_conflict" | "file_failed" | "network_failed" | "internal";

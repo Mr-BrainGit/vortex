@@ -6,6 +6,7 @@ use tauri::{AppHandle, Manager, State};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::monitor::{self, Metrics, MonitorCommands};
 use crate::sessions::{Purpose, Request};
 use crate::ssh::dialogue::{Answer, SessionEvent, Sink};
 use crate::ssh::{Context, Size};
@@ -134,6 +135,17 @@ pub fn session_acknowledge(state: State<'_, AppState>, id: String, bytes: usize)
 #[tauri::command]
 pub fn session_close(state: State<'_, AppState>, id: String) {
     state.sessions.close(&id);
+}
+
+#[tauri::command]
+pub fn monitor_commands() -> Vec<MonitorCommands> {
+    monitor::all_commands()
+}
+
+/// Une mesure du serveur. L'interface ne la demande que si l'utilisateur a activé la supervision.
+#[tauri::command]
+pub async fn session_measure(state: State<'_, AppState>, id: String) -> AppResult<Metrics> {
+    state.sessions.measure(&id).await
 }
 
 #[tauri::command(async)]

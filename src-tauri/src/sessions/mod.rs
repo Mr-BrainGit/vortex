@@ -5,12 +5,13 @@ mod tests;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::{Notify, mpsc, watch};
 use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::monitor::{self, Metrics, Reading, Sample, System};
 use crate::secret::Secret;
 use crate::sftp::Remote;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
@@ -46,6 +47,17 @@ struct Entry {
     link: Mutex<Option<Arc<Link>>>,
     /// Canal de fichiers, ouvert à la première demande.
     files: tokio::sync::Mutex<Option<Arc<Remote>>>,
+    /// Dernière mesure demandée. Une seule à la fois par serveur.
+    monitored: tokio::sync::Mutex<Option<(System, Sample)>>,
+}
+
+impl Entry {
+    fn open_link(&self) -> AppResult<Arc<Link>> {
+        lock(&self.link).clone().filter(|link| link.is_open()).ok_or_else(|| {
+            AppError::new(ErrorCode::SshInterrupted, "Cette session n'est plus connectée.")
+                .action("Reconnectez-la, puis réessayez.")
+        })
+    }
 }
 
 /// Clé présentée par un serveur dont la connexion a été bloquée.
@@ -63,6 +75,8 @@ pub struct Sessions {
 }
 
 const LINK_CHECK: Duration = Duration::from_millis(500);
+const MEASURE_LIMIT: Duration = Duration::from_secs(15);
+const MAX_MEASURE: usize = 256 * 1024;
 
 fn lost(link: &Link, route: &Route) -> AppError {
     tracing::info!(cause = link.lost(), "session coupée");
@@ -102,6 +116,7 @@ impl Sessions {
             cancel: Notify::new(),
             link: Mutex::new(None),
             files: tokio::sync::Mutex::default(),
+            monitored: tokio::sync::Mutex::default(),
         });
         {
             let mut entries = lock(&self.entries);
@@ -281,14 +296,40 @@ impl Sessions {
         if let Some(remote) = files.as_ref().filter(|remote| remote.is_open()) {
             return Ok(remote.clone());
         }
-        let link = lock(&entry.link).clone().filter(|link| link.is_open());
-        let link = link.ok_or_else(|| {
-            AppError::new(ErrorCode::SshInterrupted, "Cette session n'est plus connectée.")
-                .action("Reconnectez-la, puis réessayez.")
-        })?;
-        let remote = Remote::open(link).await?;
+        let remote = Remote::open(entry.open_link()?).await?;
         *files = Some(remote.clone());
         Ok(remote)
+    }
+
+    /// Mesure le serveur d'une session. Appelée seulement quand l'utilisateur a demandé la supervision.
+    pub async fn measure(&self, id: &str) -> AppResult<Metrics> {
+        let entry = self.entry(id)?;
+        let mut monitored = entry.monitored.lock().await;
+        let link = entry.open_link()?;
+        let slow = || {
+            AppError::new(ErrorCode::SshProtocol, "Le serveur n'a pas répondu aux commandes de mesure.")
+                .action("Il refuse peut-être d'exécuter une commande hors du terminal.")
+        };
+        let work = async {
+            let system = match &*monitored {
+                Some((system, _)) => *system,
+                None => {
+                    let answer = link.run(monitor::PROBE, 256).await.ok_or_else(slow)?;
+                    System::from_probe(&answer).ok_or_else(|| {
+                        AppError::invalid(
+                            "La supervision n'est pas disponible pour le système de ce serveur.",
+                        )
+                        .action("Elle demande Linux, macOS ou un autre système Unix.")
+                    })?
+                }
+            };
+            let answer = link.run(&system.script(), MAX_MEASURE).await.ok_or_else(slow)?;
+            Ok::<_, AppError>((system, Sample { at: Instant::now(), reading: Reading::parse(&answer) }))
+        };
+        let (system, sample) = tokio::time::timeout(MEASURE_LIMIT, work).await.map_err(|_| slow())??;
+        let metrics = monitor::metrics(monitored.as_ref().map(|(_, before)| before), &sample);
+        *monitored = Some((system, sample));
+        Ok(metrics)
     }
 
     fn entry(&self, id: &str) -> AppResult<Arc<Entry>> {

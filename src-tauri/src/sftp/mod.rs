@@ -1,6 +1,7 @@
 //! Fichiers d'un serveur, par le protocole SFTP. Il passe par une connexion SSH déjà ouverte :
 //! ni nouvelle identification, ni commande exécutée sur le serveur.
 
+mod authorized;
 pub mod local;
 mod names;
 mod remote;
