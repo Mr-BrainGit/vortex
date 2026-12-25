@@ -1,4 +1,5 @@
-# Construit les installateurs. Ils restent attachés à l'exécution pendant 30 jours : rien n'est publié.
+# Construit et essaie les installateurs, gardés 30 jours avec l'exécution.
+# Seule une étiquette de version, comme v0.1.0, les publie, avec le texte de .github/notes.
 name: Installateurs
 
 on:
@@ -122,3 +123,32 @@ jobs:
           path: installateurs/*
           if-no-files-found: error
           retention-days: 30
+
+  publier:
+    name: Publier
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: installateurs
+          merge-multiple: true
+      - name: Vérifier les empreintes
+        working-directory: installateurs
+        run: |
+          ls -l
+          for liste in SHA256-*.txt; do tr -d '\r' < "$liste" | sha256sum --check -; done
+      - name: Créer la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create "$VERSION" installateurs/* --verify-tag --title "Vortex ${VERSION#v}" --notes-file ".github/notes/$VERSION.md"

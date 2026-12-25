@@ -8,7 +8,7 @@ connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur s'ouvrent da
 terminal. Une boîte à outils réunit seize outils réseau, sécurité et données, et l'état d'un serveur connecté s'affiche
 à la demande.
 
-État : version 0.1.0, pas encore publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
+État : [version 0.1.0](https://github.com/Mr-BrainGit/vortex/releases), première version publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
 historique local des commandes, FTP, RDP, VNC, Telnet et port série.
 
 - [Guide d'utilisation](docs/guide.md)
@@ -160,7 +160,8 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
 
 `npm run package` construit celui du système courant. Pour un Mac qui marche sur les puces Apple et Intel :
 `npm run package -- --target universal-apple-darwin`. Le workflow GitHub « Installateurs » construit ceux de macOS, de
-Windows et de Linux. Ils restent attachés à l'exécution pendant 30 jours : rien n'est publié tout seul.
+Windows et de Linux, les installe et ouvre Vortex. Pousser une étiquette comme `v0.1.0` les publie, avec le texte de
+`.github/notes/v0.1.0.md`.
 
 Sans compte développeur Apple, l'application porte une signature locale (`signingIdentity: "-"`) : macOS demande un
 accord manuel à la première ouverture.

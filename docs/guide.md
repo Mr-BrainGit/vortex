@@ -20,8 +20,8 @@ dans une seule application. Ce guide suit l'ordre d'une première utilisation.
 ## Installer
 
 Les installateurs ne sont pas encore signés par un éditeur reconnu d'Apple ou de Microsoft. Le système affiche donc un
-avertissement à la première ouverture. N'installez que des fichiers venus du
-[dépôt de Vortex](https://github.com/Mr-BrainGit/vortex).
+avertissement à la première ouverture. N'installez que des fichiers venus de la
+[page des versions de Vortex](https://github.com/Mr-BrainGit/vortex/releases).
 
 **macOS** (13.3 ou plus récent, puces Apple et Intel). Ouvrez le fichier `.dmg` et glissez Vortex dans Applications. Au
 premier lancement, macOS refuse d'ouvrir l'application. Allez dans Réglages Système, « Confidentialité et sécurité »,
