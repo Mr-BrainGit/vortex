@@ -303,6 +303,8 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
     { core, empty: EMPTY },
   );
   await page.goto(`/#/${path}`);
+  // Sur une machine lente, une touche envoyée avant l'affichage se perdrait.
+  await page.locator('main').waitFor();
 }
 
 /** Arguments reçus par une commande, dans l'ordre des appels. */
