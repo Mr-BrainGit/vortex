@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vortex, tous vos serveurs dans une seule fenêtre</title>
-<meta name="description" content="Vortex réunit terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm.">
+<meta name="description" content="Vortex réunit terminal SSH, bureaux à distance, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm.">
 <meta name="theme-color" content="#2B3FA8">
 <meta property="og:title" content="Vortex, tous vos serveurs dans une seule fenêtre">
-<meta property="og:description" content="Terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau.">
+<meta property="og:description" content="Terminal SSH, bureaux à distance, fichiers, mots de passe et outils réseau dans une application de bureau.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -30,7 +30,7 @@
     <a href="#fichiers">Fichiers</a>
     <a href="#supervision">Supervision</a>
     <a href="#outils">Outils</a>
-    <a href="#suite">À venir</a>
+    <a href="#protocoles">Protocoles</a>
   </nav>
   <a class="lien-github" data-github>GitHub</a>
   <a class="bouton petit" href="#telecharger">Télécharger</a>
@@ -56,7 +56,7 @@
 
     <div class="accroche">
       <h1>Tous vos serveurs dans une seule fenêtre.</h1>
-      <p>Vortex réunit terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm, conçue pour macOS, Windows et Linux.</p>
+      <p>Vortex réunit terminal SSH, bureaux à distance, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm, conçue pour macOS, Windows et Linux.</p>
       <div class="actions">
         <a class="bouton" href="#telecharger">Télécharger Vortex</a>
         <a class="bouton contour" data-github>Voir sur GitHub</a>
@@ -70,7 +70,7 @@
 <section class="connexions" id="connexions" data-ton="pale">
   <div class="texte">
     <h2>Gardez vos serveurs, changez d’outil.</h2>
-    <p>Vortex lit votre configuration SSH et vos sessions SSH de MobaXterm, repère les doublons et vous laisse choisir. Aucun mot de passe n’est repris, et le fichier d’origine reste intact.</p>
+    <p>Vortex lit votre configuration SSH et vos sessions SSH, RDP et VNC de MobaXterm, repère les doublons et vous laisse choisir. Aucun mot de passe n’est repris, et le fichier d’origine reste intact.</p>
     <dl>
       <div><dt>Des dossiers qui transmettent leurs réglages</dt><dd>Utilisateur, clé et bastion se définissent une fois. La couleur du dossier distingue la production du reste.</dd></div>
       <div><dt>Une recherche qui connecte</dt><dd>Ouvrez la recherche, tapez trois lettres, validez. Le terminal s’ouvre.</dd></div>
@@ -180,12 +180,45 @@
   </ul>
 </section>
 
-<section class="suite" id="suite" data-ton="nuit">
-  <h2>D’autres protocoles arrivent.</h2>
-  <p class="chapeau">Ils ne sont pas encore dans l’application. Aujourd’hui, Vortex se connecte en SSH et en SFTP.</p>
-  <ul class="protocoles">
-    <li>FTP et FTPS</li><li>RDP</li><li>VNC</li><li>Telnet</li><li>Port série</li>
-  </ul>
+<section class="protocoles" id="protocoles" data-ton="nuit">
+  <div class="entete">
+    <h2>Et quand ce n’est pas du SSH.</h2>
+    <p>Un bureau à distance, un hébergement en FTPS ou un vieux commutateur s’ouvrent dans les mêmes onglets, à côté de vos terminaux.</p>
+  </div>
+  <div class="pile">
+    <article data-ton="indigo">
+      <div>
+        <h3>RDP</h3>
+        <p>Le bureau d’un ordinateur Windows, ou d’un serveur Linux avec xrdp, prend la taille de l’onglet. Un bastion SSH peut protéger le trajet.</p>
+        <p class="limite">Essayé avec xrdp et FreeRDP, pas encore avec un vrai PC Windows. Le son, les disques et les imprimantes ne sont pas repris.</p>
+      </div>
+      <img class="fenetre" loading="lazy" src="assets/captures/bureau-rdp.webp" srcset="assets/captures/bureau-rdp-petit.webp 1160w, assets/captures/bureau-rdp.webp 2320w" sizes="(max-width: 860px) 100vw, 860px" width="2320" height="1450" alt="Le bureau d’un poste de comptabilité ouvert dans un onglet de Vortex, avec un tableau des stocks et un graphique des ventes.">
+    </article>
+    <article data-ton="ciel">
+      <div>
+        <h3>VNC</h3>
+        <p>Vous rejoignez l’écran déjà ouvert, sans en chasser la personne qui l’utilise. Vous pouvez aussi regarder sans agir.</p>
+        <p class="limite">Beaucoup de serveurs VNC ne chiffrent rien. Vortex l’indique, et un bastion SSH protège le trajet.</p>
+      </div>
+      <img class="fenetre" loading="lazy" src="assets/captures/ecran-vnc.webp" srcset="assets/captures/ecran-vnc-petit.webp 1160w, assets/captures/ecran-vnc.webp 2320w" sizes="(max-width: 860px) 100vw, 860px" width="2320" height="1450" alt="L’écran d’une imprimante 3D d’atelier affiché dans Vortex, avec l’avancement de l’impression.">
+    </article>
+    <article data-ton="jaune">
+      <div>
+        <h3>FTP et FTPS</h3>
+        <p>Vos fichiers s’ouvrent dans le même explorateur qu’en SFTP. En FTPS, un certificat inconnu attend votre accord avant l’envoi du mot de passe.</p>
+        <p class="limite">FTP envoie tout en clair : « Non chiffré » reste affiché pendant toute la session.</p>
+      </div>
+      <img class="fenetre" loading="lazy" src="assets/captures/ftps.webp" srcset="assets/captures/ftps-petit.webp 1160w, assets/captures/ftps.webp 2320w" sizes="(max-width: 860px) 100vw, 860px" width="2320" height="1450" alt="Vortex demande s’il faut faire confiance au certificat du serveur ftp.boutique.example et affiche son empreinte.">
+    </article>
+    <article data-ton="pale">
+      <div>
+        <h3>Telnet et port série</h3>
+        <p>Un commutateur, un onduleur ou une carte électronique se règlent dans le terminal, par le réseau ou par un câble.</p>
+        <p class="limite">Telnet ne chiffre rien. Il reste désactivé tant que vous ne l’autorisez pas dans les réglages.</p>
+      </div>
+      <img class="fenetre" loading="lazy" src="assets/captures/console.webp" srcset="assets/captures/console-petit.webp 1160w, assets/captures/console.webp 1920w" sizes="(max-width: 860px) 100vw, 860px" width="1920" height="1200" alt="Deux équipements côte à côte : un commutateur relié par câble série et un onduleur en Telnet, signalé comme non chiffré.">
+    </article>
+  </div>
 </section>
 
 <section class="telecharger" id="telecharger" data-ton="indigo">
@@ -213,7 +246,7 @@
         <div>
           <h3>Linux</h3>
           <p>Ubuntu 22.04, Debian 12 ou plus récent, 64 bits. Vérifié surtout par des tests automatiques.</p>
-          <p class="autres"><a data-fichier="linux-rpm">Fedora (.rpm)</a><a data-fichier="linux-appimage">Autres Linux (.AppImage, 88 Mo)</a></p>
+          <p class="autres"><a data-fichier="linux-rpm">Fedora (.rpm)</a><a data-fichier="linux-appimage">Autres Linux (.AppImage, 91 Mo)</a></p>
         </div>
         <a class="bouton" data-fichier="linux-deb">Télécharger pour Linux</a>
       </li>

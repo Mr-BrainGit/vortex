@@ -15,7 +15,5 @@ Après chaque publication, changer `version`.
 - `index.html` : textes et structure
 - `style.css` : couleurs, mise en page, version mobile
 - `site.js` : liens, parallaxe et spirale. Le mouvement est coupé si le système demande de le réduire.
-- `assets/captures` : vraies captures de l'interface (phase 7), avec des serveurs fictifs
+- `assets/captures` : vraies captures de l'interface, avec des serveurs fictifs
 - `assets/polices` : Funnel Display et Funnel Sans, licence SIL Open Font
-
-Quand un protocole de la section « D’autres protocoles arrivent » est livré, le retirer de cette liste.

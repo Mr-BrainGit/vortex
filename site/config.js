@@ -7,7 +7,7 @@
  */
 window.VORTEX = {
   depot: 'https://github.com/Mr-BrainGit/vortex',
-  version: '0.1.0',
+  version: '0.2.0',
   fichiers: {
     macos: 'Vortex_{version}_universal.dmg',
     windows: 'Vortex_{version}_x64-setup.exe',
