@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vortex, tous vos serveurs dans une seule fenêtre</title>
+<meta name="description" content="Vortex réunit terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm.">
+<meta name="theme-color" content="#2B3FA8">
+<meta property="og:title" content="Vortex, tous vos serveurs dans une seule fenêtre">
+<meta property="og:description" content="Terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="config.js" defer></script>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<header class="barre" data-ton="indigo">
+  <a class="marque" href="#haut" aria-label="Vortex, haut de page">
+    <svg viewBox="4 4 18 18" aria-hidden="true"><path d="M20.5 13A7.5 7.5 0 1 1 13 5.5M17 13a4 4 0 1 1-4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="13" cy="13" r="1.4" fill="currentColor"/></svg>
+    Vortex
+  </a>
+  <nav aria-label="Principale">
+    <a href="#connexions">Connexions</a>
+    <a href="#terminal">Terminal</a>
+    <a href="#coffre">Coffre-fort</a>
+    <a href="#fichiers">Fichiers</a>
+    <a href="#supervision">Supervision</a>
+    <a href="#outils">Outils</a>
+    <a href="#suite">À venir</a>
+  </nav>
+  <a class="lien-github" data-github>GitHub</a>
+  <a class="bouton petit" href="#telecharger">Télécharger</a>
+</header>
+
+<main id="contenu">
+
+<section class="ouverture" id="haut" data-ton="indigo">
+  <div class="scene">
+    <div class="anneaux" aria-hidden="true"></div>
+
+    <div class="orbite" aria-hidden="true">
+      <img class="eclat haut" data-a="-88" data-d="50" data-z="1.35" data-l="23" src="assets/captures/sudo.webp" width="792" height="190" alt="">
+      <img class="eclat" data-a="-32" data-d="60" data-z=".8" data-l="14" src="assets/captures/dossiers.webp" width="472" height="264" alt="">
+      <img class="eclat carre" data-a="38" data-d="57" data-z="1.15" data-l="19" src="assets/captures/terminal.webp" width="894" height="430" alt="">
+      <img class="eclat" data-a="82" data-d="49" data-z=".9" data-l="22" src="assets/captures/recherche.webp" width="1240" height="354" alt="">
+      <img class="eclat" data-a="137" data-d="50" data-z="1.5" data-l="16" src="assets/captures/secret.webp" width="566" height="384" alt="">
+    </div>
+
+    <div class="fenetre-heros">
+      <img src="assets/captures/terminaux.webp" srcset="assets/captures/terminaux-petit.webp 1160w, assets/captures/terminaux.webp 2320w" sizes="(max-width: 700px) 100vw, 1100px" width="2320" height="1450" fetchpriority="high" alt="Vortex avec trois serveurs ouverts côte à côte : deux serveurs web et une base de données.">
+    </div>
+
+    <div class="accroche">
+      <h1>Tous vos serveurs dans une seule fenêtre.</h1>
+      <p>Vortex réunit terminal SSH, fichiers, mots de passe et outils réseau dans une application de bureau. Une alternative moderne à MobaXterm, conçue pour macOS, Windows et Linux.</p>
+      <div class="actions">
+        <a class="bouton" href="#telecharger">Télécharger Vortex</a>
+        <a class="bouton contour" data-github>Voir sur GitHub</a>
+      </div>
+    </div>
+
+    <p class="arrivee" aria-hidden="true">Terminal, fichiers, secrets, outils. Tout est là.</p>
+  </div>
+</section>
+
+<section class="connexions" id="connexions" data-ton="pale">
+  <div class="texte">
+    <h2>Gardez vos serveurs, changez d’outil.</h2>
+    <p>Vortex lit votre configuration SSH et vos sessions SSH de MobaXterm, repère les doublons et vous laisse choisir. Aucun mot de passe n’est repris, et le fichier d’origine reste intact.</p>
+    <dl>
+      <div><dt>Des dossiers qui transmettent leurs réglages</dt><dd>Utilisateur, clé et bastion se définissent une fois. La couleur du dossier distingue la production du reste.</dd></div>
+      <div><dt>Une recherche qui connecte</dt><dd>Ouvrez la recherche, tapez trois lettres, validez. Le terminal s’ouvre.</dd></div>
+    </dl>
+  </div>
+  <div class="plans">
+    <img class="fenetre" data-v=".05" loading="lazy" src="assets/captures/connexions.webp" srcset="assets/captures/connexions-petit.webp 1160w, assets/captures/connexions.webp 2320w" sizes="(max-width: 900px) 100vw, 1000px" width="2320" height="1450" alt="La liste des connexions, rangées dans les dossiers Boutique, Recette, Atelier et Maison.">
+    <img class="carte import" data-v="-.16" loading="lazy" src="assets/captures/import.webp" width="1360" height="964" alt="L’aperçu d’un import MobaXterm : quatre connexions cochées, une cinquième signalée comme déjà enregistrée.">
+  </div>
+</section>
+
+<section class="terminal" id="terminal" data-ton="nuit">
+  <div class="entete">
+    <h2>Une seule commande pour trois serveurs.</h2>
+    <p>Divisez l’écran, ouvrez un dossier entier côte à côte, puis envoyez la même commande partout. Avant l’envoi, Vortex montre la commande, la liste des serveurs, et prévient s’ils sont en production.</p>
+  </div>
+  <div class="plans">
+    <img class="fenetre" data-v=".06" loading="lazy" src="assets/captures/sombre.webp" srcset="assets/captures/sombre-petit.webp 1160w, assets/captures/sombre.webp 2320w" sizes="(max-width: 900px) 100vw, 1200px" width="2320" height="1450" alt="">
+    <img class="carte groupe" data-v="-.2" loading="lazy" src="assets/captures/groupe.webp" width="954" height="700" alt="La confirmation d’un envoi groupé à trois serveurs, avec l’avertissement « 2 serveurs en PRODUCTION ».">
+  </div>
+  <ul class="notes">
+    <li><strong>Une coupure ne vous arrête pas.</strong> Vortex se reconnecte seul et garde à l’écran ce qui s’y trouvait.</li>
+    <li><strong>Des couleurs, sans rien installer.</strong> Aucun fichier n’est écrit sur le serveur, et vos propres réglages sont respectés.</li>
+    <li><strong>Un collage risqué se voit avant.</strong> Les lignes qui s’exécuteraient aussitôt sont montrées, puis confirmées.</li>
+  </ul>
+</section>
+
+<section class="coffre" id="coffre" data-ton="jaune">
+  <div class="cadran" aria-hidden="true"></div>
+  <div class="tete">
+    <h2>Le mot de passe de sudo, en un clic.</h2>
+    <p>Vos mots de passe et vos clés restent dans un coffre chiffré sur votre machine. Quand sudo pose sa question, le bon secret vous est proposé. Rien ne part sans votre geste.</p>
+  </div>
+  <div class="plans">
+    <img class="fenetre" data-v=".07" loading="lazy" src="assets/captures/secrets.webp" srcset="assets/captures/secrets-petit.webp 1160w, assets/captures/secrets.webp 2320w" sizes="(max-width: 900px) 100vw, 1000px" width="2320" height="1450" alt="Le coffre-fort de Vortex : six secrets, et le détail d’un mot de passe masqué.">
+    <img class="carte sudo" data-v="-.22" loading="lazy" src="assets/captures/sudo.webp" width="792" height="190" alt="Vortex signale que sudo attend un mot de passe, avec le bouton Envoyer « sudo boutique ».">
+  </div>
+  <div class="garanties">
+    <img class="carte cle" data-v="-.06" loading="lazy" src="assets/captures/cle.webp" width="888" height="464" alt="Première connexion à un serveur : Vortex affiche l’empreinte de sa clé et demande s’il faut lui faire confiance.">
+    <dl>
+      <div><dt>Serveur inconnu</dt><dd>Sa clé vous est montrée avant tout envoi. Si elle change un jour, la connexion est bloquée.</dd></div>
+      <div><dt>Secret copié</dt><dd>Le presse-papiers est vidé après le délai que vous choisissez.</dd></div>
+      <div><dt>Chiffrement</dt><dd>AES-256-GCM, avec une clé protégée par votre mot de passe maître et Argon2id.</dd></div>
+      <div><dt>Mot de passe maître perdu</dt><dd>Sans lui ni votre clé de secours, personne ne peut ouvrir le coffre.</dd></div>
+    </dl>
+  </div>
+  <div class="cles" id="cles">
+    <div class="texte">
+      <h3>Vos clés SSH au même endroit</h3>
+      <p>Créez une clé directement dans le coffre, ou importez celles de votre ordinateur. Installez-la ensuite sur un serveur connecté, sans toucher aux clés déjà en place. Vortex signale celles qui sont trop faibles.</p>
+    </div>
+    <div class="plans">
+      <img class="fenetre" data-v=".05" loading="lazy" src="assets/captures/cles.webp" srcset="assets/captures/cles-petit.webp 1160w, assets/captures/cles.webp 2320w" sizes="(max-width: 900px) 100vw, 860px" width="2320" height="1450" alt="L’écran des clés SSH : deux clés dans le coffre, deux sur l’ordinateur, dont une ancienne clé RSA signalée comme trop faible.">
+      <img class="carte nouvelle-cle" data-v="-.14" loading="lazy" src="assets/captures/nouvelle-cle.webp" width="1034" height="632" alt="La création d’une clé SSH de type Ed25519, nommée Atelier.">
+    </div>
+  </div>
+</section>
+
+<section class="fichiers" id="fichiers" data-ton="ciel">
+  <div class="entete">
+    <h2>D’une machine à l’autre, d’un glissement.</h2>
+    <p>Votre ordinateur à gauche, le serveur à droite. L’explorateur SFTP passe par la connexion du terminal : pas de nouvelle identification.</p>
+  </div>
+  <div class="plans">
+    <img class="fenetre" loading="lazy" src="assets/captures/fichiers.webp" srcset="assets/captures/fichiers-petit.webp 1160w, assets/captures/fichiers.webp 2320w" sizes="(max-width: 900px) 100vw, 1200px" width="2320" height="1450" alt="L’explorateur de fichiers : le dossier local à gauche, celui du serveur web-01 à droite, et un envoi en cours en bas.">
+    <span class="colis" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>boutique-2.4.tar.gz</span>
+  </div>
+  <ul class="notes">
+    <li><strong>Pas de fichier tronqué.</strong> Une copie prend son vrai nom une fois complète, et une reprise saute les fichiers déjà arrivés.</li>
+    <li><strong>Modifiez sur place.</strong> Si le fichier a changé entre-temps, Vortex vous demande avant de l’écraser.</li>
+    <li><strong>Déposez depuis le Finder.</strong> Sur la liste ou directement dans un dossier du serveur.</li>
+  </ul>
+</section>
+
+<section class="supervision" id="supervision" data-ton="indigo">
+  <div class="texte">
+    <h2>L’état du serveur, quand vous le demandez.</h2>
+    <p>Processeur, mémoire, disques, charge et réseau s’affichent à côté du terminal, avec une nouvelle mesure toutes les cinq secondes.</p>
+    <dl>
+      <div><dt>Coupée par défaut</dt><dd>Vous l’activez serveur par serveur. Les mesures s’arrêtent dès que le panneau est fermé.</dd></div>
+      <div><dt>Rien à installer sur le serveur</dt><dd>Vortex lance des commandes qui ne font que lire. Vous pouvez les consulter avant d’accepter.</dd></div>
+    </dl>
+  </div>
+  <div class="cadrans">
+    <div class="jauges" aria-hidden="true"></div>
+    <img class="carte mesures" data-v="-.07" loading="lazy" src="assets/captures/mesures.webp" width="588" height="626" alt="Mesures d’un serveur : processeur à 23 %, mémoire 9,1 Gio sur 15,6, disque /srv 158 Gio sur 200, signalé en orange.">
+  </div>
+</section>
+
+<section class="outils" id="outils" data-ton="pale">
+  <div class="entete">
+    <h2>Seize outils, sans quitter Vortex.</h2>
+    <p>Un port, un nom de domaine, un certificat ou une requête HTTP se vérifient sur place. L’hôte que vous avez saisi vous suit d’un outil réseau à l’autre.</p>
+  </div>
+  <div class="defile">
+    <ul data-h="-1"><li>Test TCP</li><li>Ping</li><li>Traceroute</li><li>DNS</li><li>Whois</li><li>Scan de ports</li></ul>
+    <ul data-h="1"><li>Certificats TLS</li><li>Client HTTP</li><li>Générateur de clés SSH</li><li>Gestionnaire de clés SSH</li></ul>
+    <ul data-h="-1"><li>Mots de passe</li><li>Base64</li><li>UUID</li><li>JSON</li><li>Éditeur de texte</li><li>Analyse de logs</li></ul>
+  </div>
+  <div class="plans">
+    <img class="fenetre" data-v="-.05" loading="lazy" src="assets/captures/outils.webp" srcset="assets/captures/outils-petit.webp 1160w, assets/captures/outils.webp 2320w" sizes="(max-width: 900px) 100vw, 1100px" width="2320" height="1450" alt="La boîte à outils ouverte sur Certificats TLS : le certificat de boutique.example est valide et expire dans 53 jours.">
+  </div>
+  <ul class="notes">
+    <li><strong>Vos recherches restent chez vous.</strong> Les hôtes testés et leurs réponses ne sont pas enregistrés.</li>
+    <li><strong>Un certificat refusé est expliqué.</strong> Vortex dit pourquoi, et montre le certificat en cause.</li>
+    <li><strong>Un scan demande votre accord.</strong> Une seule machine à la fois, et 1 024 ports au plus.</li>
+  </ul>
+</section>
+
+<section class="suite" id="suite" data-ton="nuit">
+  <h2>D’autres protocoles arrivent.</h2>
+  <p class="chapeau">Ils ne sont pas encore dans l’application. Aujourd’hui, Vortex se connecte en SSH et en SFTP.</p>
+  <ul class="protocoles">
+    <li>FTP et FTPS</li><li>RDP</li><li>VNC</li><li>Telnet</li><li>Port série</li>
+  </ul>
+</section>
+
+<section class="telecharger" id="telecharger" data-ton="indigo">
+  <div class="anneaux" aria-hidden="true"></div>
+  <div class="bloc">
+    <h2>Installez Vortex.</h2>
+    <ul class="systemes">
+      <li data-systeme="macos">
+        <div><h3>macOS</h3><p>Pour les Mac à puce Apple. L’application n’est pas encore signée : macOS bloque le premier lancement, à autoriser dans Réglages Système, Confidentialité et sécurité.</p></div>
+        <a class="bouton" data-telecharger="macos">Bientôt disponible</a>
+      </li>
+      <li data-systeme="windows">
+        <div><h3>Windows</h3><p><span data-attente>Installateur en préparation. </span>Vortex n’a pas encore été essayé sur un PC Windows.</p></div>
+        <a class="bouton" data-telecharger="windows">Bientôt disponible</a>
+      </li>
+      <li data-systeme="linux">
+        <div><h3>Linux</h3><p data-attente>Installateur en préparation.</p></div>
+        <a class="bouton" data-telecharger="linux">Bientôt disponible</a>
+      </li>
+    </ul>
+    <p class="code">Le code, les versions et le suivi des problèmes : <a data-github>le dépôt GitHub</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Vortex 0.1.0</p>
+  <p>Les serveurs visibles sur les captures sont fictifs.</p>
+</footer>
+</body>
+</html>
