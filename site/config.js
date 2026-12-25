@@ -7,9 +7,9 @@
  *         « Releases » du dépôt. Pour un lien direct, mettre l'adresse du fichier à la place de true.
  */
 window.VORTEX = {
-  depot: '',
+  depot: 'https://github.com/Mr-BrainGit/vortex',
   telechargements: {
-    macos: true,
+    macos: false,
     windows: false,
     linux: false,
   },
