@@ -1,0 +1,76 @@
+# Construit les installateurs. Ils restent attachés à l'exécution pendant 30 jours : rien n'est publié.
+name: Installateurs
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: [master]
+    paths:
+      - .github/workflows/installateurs.yml
+      - src-tauri/tauri*.json
+      - src-tauri/icons/**
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    name: ${{ matrix.nom }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: macOS
+            systeme: macos-latest
+            options: --target universal-apple-darwin
+            dossier: src-tauri/target/universal-apple-darwin/release/bundle
+          - nom: Windows
+            systeme: windows-latest
+            options: ''
+            dossier: src-tauri/target/release/bundle
+          # Une version ancienne d'Ubuntu : l'application marche alors aussi sur les distributions plus récentes.
+          - nom: Linux
+            systeme: ubuntu-22.04
+            options: ''
+            dossier: src-tauri/target/release/bundle
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Dépendances de Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev rpm xdg-utils file
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - name: Construire
+        run: |
+          set -o pipefail
+          npm run package -- ${{ matrix.options }} 2>&1 | tee paquet.txt || {
+            grep -iE 'error|failed' -A3 paquet.txt | tail -40 | sed 's/^/::error::/'; exit 1; }
+      - name: Préparer les fichiers
+        run: |
+          mkdir installateurs
+          find "${{ matrix.dossier }}" -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} installateurs/ \;
+          cd installateurs
+          (sha256sum * 2>/dev/null || shasum -a 256 *) | tee ../empreintes.txt
+          mv ../empreintes.txt "SHA256-${{ matrix.nom }}.txt"
+          ls -l | sed 's/^/::notice::/'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vortex-${{ matrix.nom }}
+          path: installateurs/*
+          if-no-files-found: error
+          retention-days: 30

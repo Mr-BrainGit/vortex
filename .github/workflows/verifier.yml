@@ -1,0 +1,73 @@
+# Tests de l'interface et du cœur, sur les trois systèmes.
+name: Vérifier
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx ng lint
+      - run: npx prettier --check src e2e README.md docs
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+      - run: npm audit --audit-level=high
+
+  coeur:
+    name: cœur (${{ matrix.systeme }})
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dépendances de Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev openssh-server traceroute iputils-ping
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      # Tauri exige une interface construite, même pour les tests du cœur.
+      - run: mkdir -p dist/vortex/browser && echo '<!doctype html>' > dist/vortex/browser/index.html
+      - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
+      - name: Clippy
+        run: |
+          set -o pipefail
+          cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings 2>&1 | tee clippy.txt || {
+            grep -E -A4 '^error' clippy.txt | head -40 | sed 's/^/::error::/'; exit 1; }
+      - name: Tests
+        run: |
+          set -o pipefail
+          cargo test --locked --lib --manifest-path src-tauri/Cargo.toml 2>&1 | tee tests.txt || {
+            grep -E "FAILED|panicked|^ *(left|right):|^error" -A2 tests.txt | head -60 | sed 's/^/::error::/'; exit 1; }

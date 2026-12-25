@@ -33,12 +33,30 @@
     "active": true,
     "targets": "all",
     "category": "DeveloperTool",
+    "publisher": "Ezéchias Kouda",
+    "copyright": "© 2026 Ezéchias Kouda, licence Apache 2.0",
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "homepage": "https://github.com/Mr-BrainGit/vortex",
+    "shortDescription": "Connexions SSH, terminaux et fichiers distants",
+    "longDescription": "Vortex réunit les connexions SSH, les terminaux, les fichiers distants, les mots de passe et les outils réseau dans une seule application de bureau.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "nsis": { "languages": ["French"], "installMode": "currentUser" },
+      "wix": { "language": "fr-FR" }
+    },
+    "linux": {
+      "deb": { "section": "net" }
+    }
   }
 }
