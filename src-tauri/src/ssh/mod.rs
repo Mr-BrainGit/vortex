@@ -14,7 +14,7 @@ pub use keys::{
     KeyInfo, KeyKind, LocalKey, describe, generate, local_keys, protect, public_key, read_key_file,
 };
 pub use link::{Context, Link, connect};
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub use prompts::PasswordPrompt;
 pub use prompts::Prompts;
 pub use shell::{Backlog, End, Input, Options as TerminalOptions, Size, run as run_terminal};

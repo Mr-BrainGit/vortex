@@ -67,6 +67,7 @@ jobs:
           cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings 2>&1 | tee clippy.txt || {
             grep -E -A4 '^error' clippy.txt | head -40 | sed 's/^/::error::/'; exit 1; }
       - name: Tests
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           cargo test --locked --lib --manifest-path src-tauri/Cargo.toml 2>&1 | tee tests.txt || {

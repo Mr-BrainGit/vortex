@@ -63,11 +63,42 @@ jobs:
       - name: Préparer les fichiers
         run: |
           mkdir installateurs
-          find "${{ matrix.dossier }}" -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} installateurs/ \;
+          find "${{ matrix.dossier }}" -type f \( -name 'Vortex*.dmg' -o -name 'Vortex*.msi' -o -name 'Vortex*-setup.exe' -o -name 'Vortex*.deb' -o -name 'Vortex*.rpm' -o -name 'Vortex*.AppImage' \) -exec cp {} installateurs/ \;
           cd installateurs
           (sha256sum * 2>/dev/null || shasum -a 256 *) | tee ../empreintes.txt
           mv ../empreintes.txt "SHA256-${{ matrix.nom }}.txt"
           ls -l | sed 's/^/::notice::/'
+      # Installer comme le ferait une personne, puis vérifier que la fenêtre s'ouvre.
+      - name: Essayer sous Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./installateurs/Vortex_*.deb xvfb xdotool
+          xvfb-run -a bash -c 'vortex & for i in $(seq 1 30); do sleep 1; xdotool search --onlyvisible --name "^Vortex$" && exit 0; done; exit 1'
+          echo "::notice::La fenêtre de Vortex s'ouvre sous Linux"
+      - name: Essayer sous Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installateur = Get-ChildItem installateurs/*-setup.exe
+          Start-Process $installateur.FullName -ArgumentList '/S' -Wait
+          Start-Process "$env:LOCALAPPDATA/Vortex/vortex.exe"
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $fenetre = Get-Process vortex -ErrorAction SilentlyContinue | Where-Object MainWindowTitle
+            if ($fenetre) { "::notice::La fenêtre « $($fenetre.MainWindowTitle) » s'ouvre sous Windows"; exit 0 }
+          }
+          "::error::Aucune fenêtre après 30 secondes"
+          exit 1
+      - name: Essayer sous macOS
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/vortex installateurs/Vortex_*.dmg
+          cp -R /tmp/vortex/Vortex.app /Applications/
+          codesign --verify --deep --strict /Applications/Vortex.app
+          open /Applications/Vortex.app
+          sleep 15
+          pgrep -x vortex
+          echo "::notice::Vortex se lance sous macOS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vortex-${{ matrix.nom }}
