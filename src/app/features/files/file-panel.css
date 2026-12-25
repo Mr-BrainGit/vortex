@@ -1,0 +1,99 @@
+:host {
+  container-type: inline-size;
+}
+
+.tool {
+  display: flex;
+  width: 26px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-row);
+  color: var(--muted);
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.tool:disabled {
+  opacity: 0.4;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 76px 116px;
+  align-items: center;
+}
+
+.remote .columns {
+  grid-template-columns: minmax(120px, 1fr) 76px 116px 96px;
+}
+
+.columns > * {
+  overflow: hidden;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Un panneau étroit garde le nom lisible, puis la taille. */
+@container (max-width: 430px) {
+  .columns,
+  .remote .columns {
+    grid-template-columns: minmax(120px, 1fr) 76px 116px;
+  }
+
+  .remote .columns > :nth-child(4) {
+    display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  .columns,
+  .remote .columns {
+    grid-template-columns: minmax(100px, 1fr) 76px;
+  }
+
+  .columns > :nth-child(n + 3) {
+    display: none;
+  }
+}
+
+.row {
+  border-radius: var(--r-row);
+}
+
+.row[aria-selected='true'] {
+  background: var(--selected);
+}
+
+/* Mêmes règles que la liste des connexions : ligne pleine sur Mac, fond discret et repère ailleurs. */
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'],
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'] * {
+  color: var(--on-accent);
+}
+
+:host-context([data-platform='macos']) .row.strong[aria-selected='true'] {
+  background: var(--accent);
+}
+
+:host-context([data-platform='windows']) .row[aria-selected='true'],
+:host-context([data-platform='linux']) .row[aria-selected='true'] {
+  box-shadow: inset 3px 0 var(--accent-ink);
+}
+
+.row.target {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+
+.viewport:focus-visible {
+  outline: none;
+}
+
+.viewport:focus-visible .active {
+  outline: 1px solid var(--accent-ink);
+  outline-offset: -1px;
+}

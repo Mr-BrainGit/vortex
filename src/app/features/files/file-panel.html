@@ -1,0 +1,182 @@
+@let machine = browser().machine();
+<header class="flex h-8.5 shrink-0 items-center gap-1 pr-2 pl-3.5">
+  @if (side() === 'left') {
+    <button
+      type="button"
+      class="flex min-w-0 items-center gap-1 rounded-row px-1 hover:bg-hover"
+      aria-haspopup="menu"
+      title="Changer de dossier ou de serveur"
+      (click)="actions.sources($event, view())"
+    >
+      <span class="truncate font-semibold">{{ label() }}</span>
+      <svg lucideChevronDown [size]="13" class="shrink-0 text-muted"></svg>
+    </button>
+  } @else {
+    <span class="truncate px-1 font-semibold">{{ label() }}</span>
+  }
+  <span class="min-w-0 flex-1 truncate text-xs" [class]="environment().color">{{
+    environment().label
+  }}</span>
+  @if (browser().loading()) {
+    <span class="appear-late text-xs text-muted" role="status">Lecture…</span>
+  }
+  <button
+    type="button"
+    class="tool"
+    aria-label="Dossier parent"
+    title="Dossier parent"
+    [disabled]="(browser().listing()?.crumbs?.length ?? 0) < 2"
+    (click)="browser().up()"
+  >
+    <svg lucideArrowUp [size]="14"></svg>
+  </button>
+  <button
+    type="button"
+    class="tool"
+    aria-label="Actualiser"
+    title="Actualiser"
+    (click)="browser().refresh()"
+  >
+    <svg lucideRefreshCw [size]="13"></svg>
+  </button>
+</header>
+
+@if (browser().failure(); as failure) {
+  <app-failure class="flex-1 justify-center" [failure]="failure" (retry)="browser().refresh()" />
+} @else {
+  <div
+    role="grid"
+    aria-multiselectable="true"
+    class="flex min-h-0 flex-1 flex-col"
+    [class.remote]="machine"
+    [attr.aria-label]="'Fichiers de ' + label()"
+    [attr.aria-rowcount]="browser().rows().length + 1"
+  >
+    <div role="row" class="columns mx-2 h-6.5 shrink-0 border-b border-line text-xs text-muted">
+      @for (column of columns(); track column.key) {
+        <div role="columnheader" [attr.aria-sort]="ariaSort(column.key)">
+          <button
+            type="button"
+            class="flex items-center gap-1"
+            [class.font-semibold]="browser().sort().key === column.key"
+            (click)="browser().sortBy(column.key)"
+          >
+            {{ column.label }}
+            @if (browser().sort().key === column.key) {
+              @if (browser().sort().descending) {
+                <svg lucideChevronDown [size]="12"></svg>
+              } @else {
+                <svg lucideChevronUp [size]="12"></svg>
+              }
+            }
+          </button>
+        </div>
+      }
+    </div>
+    <cdk-virtual-scroll-viewport
+      role="rowgroup"
+      tabindex="0"
+      class="viewport min-h-0 flex-1"
+      [itemSize]="rowHeight()"
+      [minBufferPx]="400"
+      [maxBufferPx]="800"
+      [class.dropping]="overFolder()"
+      [style.box-shadow]="overFolder() ? 'inset 0 0 0 2px var(--accent-ink)' : null"
+      [attr.data-drop-files]="browser().id"
+      [attr.aria-activedescendant]="
+        browser().selection.active() >= 0 ? rowId(browser().selection.active()) : null
+      "
+      (focus)="focused.set(true)"
+      (blur)="focused.set(false)"
+      (keydown)="onKey($event)"
+      (pointerdown)="pressEmpty($event)"
+      (contextmenu)="menu($event, null)"
+    >
+      <!-- Le clavier est géré par la liste entière, qui désigne la ligne active. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <div
+        *cdkVirtualFor="
+          let row of browser().rows();
+          trackBy: trackName;
+          let i = index;
+          let odd = odd
+        "
+        role="row"
+        class="row columns mx-2"
+        [id]="rowId(i)"
+        [class.active]="i === browser().selection.active()"
+        [class.strong]="focused()"
+        [class.target]="overName() === row.name"
+        [class.mac:bg-group]="odd"
+        [class.opacity-60]="row.hidden"
+        [style.height.px]="rowHeight()"
+        [attr.data-drop-name]="row.kind === 'folder' ? row.name : null"
+        [attr.aria-rowindex]="i + 2"
+        [attr.aria-selected]="browser().selection.ids().has(row.name)"
+        (pointerdown)="press($event, row)"
+        (click)="click($event, row)"
+        (dblclick)="actions.open(browser(), row)"
+        (contextmenu)="menu($event, row)"
+      >
+        <span role="gridcell" class="flex items-center gap-2" [title]="row.name">
+          <svg
+            [lucideIcon]="icon(row)"
+            [size]="15"
+            class="shrink-0"
+            [class]="row.kind === 'folder' ? 'text-accent-ink' : 'text-muted'"
+          ></svg>
+          <span class="truncate">{{ row.name }}</span>
+          @if (row.link) {
+            <svg
+              lucideCornerUpRight
+              [size]="12"
+              class="shrink-0 text-muted"
+              aria-label="Lien"
+            ></svg>
+          }
+        </span>
+        <span role="gridcell" class="text-muted">{{
+          row.kind === 'file' ? size(row.size) : '–'
+        }}</span>
+        <span role="gridcell" class="text-muted">{{ date(row.modified) }}</span>
+        @if (machine) {
+          <span role="gridcell" class="font-mono text-[0.92em]">{{ mode(row) }}</span>
+        }
+      </div>
+    </cdk-virtual-scroll-viewport>
+    @if (browser().listing() && !browser().rows().length) {
+      <p class="pointer-events-none absolute inset-x-0 top-24 text-center text-muted" role="status">
+        @if (browser().hiddenCount()) {
+          Ce dossier ne contient que des fichiers cachés.
+        } @else {
+          Ce dossier est vide.
+        }
+        @if (side() === 'right') {
+          <br />Déposez-y des fichiers pour les envoyer.
+        }
+      </p>
+    }
+  </div>
+}
+
+<footer class="flex h-7 shrink-0 items-center gap-2 border-t border-line px-3 text-xs">
+  <nav class="flex min-w-0 flex-1 items-center" aria-label="Chemin">
+    @for (crumb of crumbs(); track crumb.path; let last = $last) {
+      @if (!$first) {
+        <svg lucideChevronRight [size]="11" class="shrink-0 text-muted"></svg>
+      }
+      <button
+        type="button"
+        class="truncate rounded-row px-1 hover:bg-hover"
+        [class.shrink-0]="last"
+        [class.max-w-[60%]]="last"
+        [attr.aria-current]="last ? 'location' : null"
+        [title]="crumb.path"
+        (click)="browser().open(crumb.path)"
+      >
+        {{ crumb.name }}
+      </button>
+    }
+  </nav>
+  <span class="shrink-0 text-muted" aria-live="polite">{{ status() }}</span>
+</footer>
