@@ -81,6 +81,17 @@ session. Si vous le pouvez, passez par un bastion SSH : seule la fin du trajet c
 donnés par la documentation de l'équipement. Sous Linux, votre compte doit faire partie du groupe `dialout`.
 « Envoyer un signal Break », dans la recherche globale, sert aux équipements qui l'attendent au démarrage.
 
+### Fichiers par FTP ou FTPS
+
+Certains hébergeurs et serveurs de stockage ne proposent pas SSH. Créez alors une connexion « FTPS », ou « FTP » si le
+serveur n'offre rien d'autre : ses fichiers s'ouvrent dans le même explorateur que ceux d'un serveur SSH.
+
+- **FTPS** protège tout par TLS. Si votre ordinateur ne reconnaît pas le certificat du serveur, Vortex montre son
+  empreinte et attend votre accord avant d'envoyer votre mot de passe. Il redemande si le certificat change.
+- **FTP** envoie tout en clair, mot de passe compris. « Non chiffré » reste affiché pendant toute la session.
+- Pour un accès public, saisissez `anonymous` comme utilisateur.
+- Ces deux protocoles ne passent pas par un bastion : utilisez SFTP dans ce cas.
+
 ## Travailler dans le terminal
 
 - **Diviser.** Un onglet peut se diviser à droite ou en bas, sur le même serveur.

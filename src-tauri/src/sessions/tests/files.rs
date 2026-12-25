@@ -3,9 +3,9 @@
 use std::os::unix::fs::{PermissionsExt, symlink};
 
 use super::*;
-use crate::sftp::local::Local;
-use crate::sftp::transfers::{Order, Side, TransferStart, TransferState, TransferStatus, Transfers};
-use crate::sftp::{Conflict, FileKind, Remote};
+use crate::files::local::Local;
+use crate::files::transfers::{Order, Side, TransferStart, TransferState, TransferStatus, Transfers};
+use crate::files::{Conflict, FileKind, Remote};
 
 /// Un terminal sans commande, le service SFTP sinon.
 pub const SFTP: &str = "Subsystem sftp sftp\n\

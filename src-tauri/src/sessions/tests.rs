@@ -2,6 +2,7 @@
 //! Sans `sshd` installé, ces tests ne vérifient rien et le disent.
 
 mod files;
+mod ftp;
 mod plain;
 mod tools;
 

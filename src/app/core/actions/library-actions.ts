@@ -5,7 +5,7 @@ import { filter, map } from 'rxjs';
 import { Notices } from '../errors/notices';
 import type { FolderNode } from '../ipc/bindings/FolderNode';
 import type { CoreApi } from '../ipc/core-api';
-import { hasTerminal, overSsh } from '../sessions/protocols';
+import { hasFiles, hasTerminal } from '../sessions/protocols';
 import { Sessions } from '../sessions/sessions';
 import { AppStore } from '../state/app.store';
 import { Editors } from '../state/editors';
@@ -51,7 +51,7 @@ export class LibraryActions {
     const connections = this.library.connections().filter((item) => ids.includes(item.id));
     if (connections.length === 1) {
       const [connection] = connections;
-      if (connection.protocol === 'sftp') this.sessions.openFiles(connection);
+      if (!hasTerminal(connection.protocol)) this.sessions.openFiles(connection);
       else this.sessions.open(connections);
     } else if (connections.length) {
       this.editors.open({ kind: 'open', name: '', ids: connections.map(({ id }) => id) });
@@ -191,7 +191,7 @@ export class LibraryActions {
       },
       {
         label: 'Ouvrir ses fichiers',
-        disabled: !single || !overSsh(first.protocol),
+        disabled: !single || !hasFiles(first.protocol),
         run: () => this.openFiles(first.id),
       },
       {

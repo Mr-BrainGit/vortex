@@ -11,7 +11,7 @@ use crate::error::{AppError, AppResult};
 
 text_enum! {
     /// Les autres protocoles du schéma seront ajoutés avec leur prise en charge réelle.
-    Protocol { Ssh = "ssh", Sftp = "sftp", Telnet = "telnet", Serial = "serial" }
+    Protocol { Ssh = "ssh", Sftp = "sftp", Ftp = "ftp", Ftps = "ftps", Telnet = "telnet", Serial = "serial" }
 }
 
 text_enum! {
@@ -96,6 +96,15 @@ impl Protocol {
         matches!(self, Self::Ssh | Self::Sftp)
     }
 
+    /// FTP en clair, ou protégé par TLS.
+    pub fn is_ftp(self) -> bool {
+        matches!(self, Self::Ftp | Self::Ftps)
+    }
+
+    pub fn has_files(self) -> bool {
+        self.is_ssh() || self.is_ftp()
+    }
+
     pub fn has_terminal(self) -> bool {
         matches!(self, Self::Ssh | Self::Telnet | Self::Serial)
     }
@@ -163,6 +172,12 @@ impl ConnectionDraft {
             if self.port == 0 {
                 return Err(AppError::invalid("Le port doit être compris entre 1 et 65535."));
             }
+        }
+        if self.protocol.is_ftp() {
+            self.auth_method = AuthMethod::Password;
+            // Ses connexions de données ne passent pas par un bastion : le trajet direct est explicite.
+            (self.jump_connection_id, self.options.direct) = (None, true);
+            (self.sudo_secret_id, self.options.startup_command) = (None, None);
         }
         if self.protocol == Protocol::Telnet {
             // Le serveur pose ses questions dans le terminal.

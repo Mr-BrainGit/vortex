@@ -1,5 +1,6 @@
 //! Base SQLite locale. Ce module ne connaît ni Tauri ni l'interface.
 
+mod certificates;
 mod connections;
 mod dashboard;
 mod folders;

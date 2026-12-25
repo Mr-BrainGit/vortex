@@ -13,7 +13,7 @@ mod shell;
 pub use keys::{
     KeyInfo, KeyKind, LocalKey, describe, generate, local_keys, protect, public_key, read_key_file,
 };
-pub use link::{Context, Link, Stream, connect, reach};
+pub use link::{Context, Link, Stream, connect, dial, reach};
 #[cfg(all(test, unix))]
 pub use prompts::PasswordPrompt;
 pub use prompts::Prompts;

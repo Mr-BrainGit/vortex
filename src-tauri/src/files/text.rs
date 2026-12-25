@@ -67,7 +67,6 @@ impl Remote {
         let mut file = self.read(path).await?;
         let mut bytes = Vec::new();
         (&mut file).take(MAX_TEXT + 1).read_to_end(&mut bytes).await.map_err(|e| self.io_error(&e, path))?;
-        let _ = file.close().await;
         if bytes.len() as u64 > MAX_TEXT {
             return Err(too_big());
         }
@@ -94,7 +93,7 @@ impl Remote {
         }
         let converted = if crlf { text.replace('\n', "\r\n") } else { text.to_owned() };
         let mut incoming = self.begin(path, None, true, true).await?;
-        if let Err(error) = incoming.file.write_all(converted.as_bytes()).await {
+        if let Err(error) = incoming.writer().write_all(converted.as_bytes()).await {
             let error = self.io_error(&error, path);
             self.discard(incoming).await;
             return Err(error);

@@ -2,15 +2,16 @@
 
 mod commands;
 mod error;
+mod files;
 #[cfg(test)]
 mod hostile;
 mod import;
+mod login;
 mod monitor;
 mod network;
 mod plain;
 mod secret;
 mod sessions;
-mod sftp;
 mod ssh;
 mod state;
 mod storage;

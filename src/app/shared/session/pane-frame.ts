@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { LucideLockOpen, LucideX } from '@lucide/angular';
 import { Notices } from '../../core/errors/notices';
+import { inClear } from '../../core/sessions/protocols';
 import { Sessions, type Pane } from '../../core/sessions/sessions';
 import { serverClass } from '../look';
 import { Button } from '../ui/button';
@@ -34,7 +35,7 @@ const STEPS = {
         server().connection.host
       }}</span>
       <!-- Reste visible pendant toute la session. -->
-      @if (server().connection.protocol === 'telnet') {
+      @if (inClear(server().connection.protocol)) {
         <span
           class="flex shrink-0 items-center gap-1 text-warn"
           title="Tout ce qui circule peut être lu sur le réseau, mots de passe compris."
@@ -137,6 +138,7 @@ const STEPS = {
   `,
 })
 export class PaneFrame {
+  protected readonly inClear = inClear;
   protected readonly sessions = inject(Sessions);
   private readonly notices = inject(Notices);
 

@@ -14,10 +14,10 @@ use tokio::sync::{Notify, mpsc, watch};
 use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::files::{Remote, ftp};
 use crate::monitor::{self, Metrics, Reading, Sample, System};
 use crate::plain::{self, Breaks};
 use crate::secret::Secret;
-use crate::sftp::Remote;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
 use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Size, TerminalOptions};
 use crate::storage::{Database, Protocol, Route, SessionState};
@@ -173,6 +173,19 @@ impl Sessions {
         record: &mut Option<String>,
     ) -> Result<End, Stop> {
         let sink = dialogue.sink().clone();
+        if route.protocol.is_ftp() {
+            let (ftp, info) = ftp::open(context, route, dialogue).await?;
+            if let Purpose::Files { connection_id, .. } = purpose {
+                *entry.files.lock().await = Some(Arc::new(Remote::Ftp(ftp.clone())));
+                *record = context.database.session_started(connection_id).ok();
+                entry.opened.store(true, Ordering::Relaxed);
+                sink.event(SessionEvent::Connected { info });
+                ftp.lost().await;
+                return Err(Stop::Error(cut(route)));
+            }
+            sink.event(SessionEvent::Connected { info });
+            return Ok(End::Exited(None));
+        }
         if !route.protocol.is_ssh() {
             let plain = plain::open(context, route, dialogue).await?;
             sink.event(SessionEvent::Connected { info: plain.info.clone() });

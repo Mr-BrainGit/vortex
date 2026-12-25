@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { LucideDynamicIcon, LucideFolderOpen, LucideSearch } from '@lucide/angular';
 import { LibraryActions } from '../../core/actions/library-actions';
 import { matches } from '../../core/search/matches';
+import { hasFiles } from '../../core/sessions/protocols';
 import { Sessions } from '../../core/sessions/sessions';
 import { LibraryStore, type Server } from '../../core/state/library.store';
 import { serverClass, serverIcon } from '../../shared/look';
@@ -99,7 +100,10 @@ export class FilesPage {
     const connected = this.sessions.connectedServers();
     return this.library
       .servers()
-      .filter(({ text }) => matches(text, this.search().trim()))
+      .filter(
+        ({ connection, text }) =>
+          hasFiles(connection.protocol) && matches(text, this.search().trim()),
+      )
       .map((server) => ({ server, connected: connected.has(server.connection.id) }))
       .sort(
         (a, b) =>

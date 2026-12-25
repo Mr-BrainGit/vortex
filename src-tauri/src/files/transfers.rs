@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Serialize;
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{Semaphore, watch};
 use ts_rs::TS;
 
@@ -17,7 +17,8 @@ use unicode_normalization::UnicodeNormalization;
 
 use super::local::{self, Local, failure, file_name};
 use super::names::{join, local_name, name_of, numbered, parent, remote_name, remote_path};
-use super::remote::{self, PIPELINE, Remote};
+use super::remote::{self, Reader, Remote};
+use super::sftp::{PIPELINE, taken};
 use super::{Conflict, FileEntry, FileKind};
 use crate::error::{AppError, AppResult, ErrorCode};
 
@@ -98,10 +99,8 @@ pub enum Side {
 
 enum Incoming {
     Local(local::Incoming),
-    Remote(Box<remote::Incoming>),
+    Remote(remote::Incoming),
 }
-
-type Reader = Box<dyn AsyncRead + Send + Sync + Unpin>;
 
 impl Side {
     fn check(&self, path: &str) -> AppResult<()> {
@@ -169,7 +168,7 @@ impl Side {
             let folder = existing.kind == FileKind::Folder
                 || (existing.link
                     && self.follow(path).await.is_ok_and(|target| target.kind == FileKind::Folder));
-            return if folder { Ok(()) } else { Err(remote::taken(&existing.name)) };
+            return if folder { Ok(()) } else { Err(taken(&existing.name)) };
         }
         match self {
             Self::Local(_) => {
@@ -185,7 +184,7 @@ impl Side {
                 let file = tokio::fs::File::open(path).await;
                 Ok(Box::new(file.map_err(|error| failure(&error, Path::new(path)))?))
             }
-            Self::Remote(remote) => Ok(Box::new(remote.read(path).await?)),
+            Self::Remote(remote) => remote.read(path).await,
         }
     }
 
@@ -198,17 +197,14 @@ impl Side {
     ) -> AppResult<Incoming> {
         match self {
             Self::Local(_) => Local::begin(Path::new(path), mode, replace).await.map(Incoming::Local),
-            Self::Remote(remote) => remote
-                .begin(path, mode, replace, in_place)
-                .await
-                .map(|incoming| Incoming::Remote(Box::new(incoming))),
+            Self::Remote(remote) => remote.begin(path, mode, replace, in_place).await.map(Incoming::Remote),
         }
     }
 
     async fn commit(&self, incoming: Incoming, modified: Option<i64>) -> AppResult<()> {
         match (self, incoming) {
             (_, Incoming::Local(incoming)) => Local::commit(incoming, modified).await,
-            (Self::Remote(remote), Incoming::Remote(incoming)) => remote.commit(*incoming, modified).await,
+            (Self::Remote(remote), Incoming::Remote(incoming)) => remote.commit(incoming, modified).await,
             (Self::Local(_), Incoming::Remote(_)) => {
                 Err(AppError::new(ErrorCode::Internal, "Le transfert a mélangé deux machines."))
             }
@@ -218,7 +214,7 @@ impl Side {
     async fn discard(&self, incoming: Incoming) {
         match (self, incoming) {
             (_, Incoming::Local(incoming)) => Local::discard(incoming).await,
-            (Self::Remote(remote), Incoming::Remote(incoming)) => remote.discard(*incoming).await,
+            (Self::Remote(remote), Incoming::Remote(incoming)) => remote.discard(incoming).await,
             (Self::Local(_), Incoming::Remote(_)) => {}
         }
     }
@@ -243,7 +239,7 @@ impl Incoming {
     fn writer(&mut self) -> &mut (dyn AsyncWrite + Send + Unpin) {
         match self {
             Self::Local(incoming) => &mut incoming.file,
-            Self::Remote(incoming) => &mut incoming.file,
+            Self::Remote(incoming) => incoming.writer(),
         }
     }
 }
@@ -434,7 +430,7 @@ impl Transfers {
             }
             candidate = numbered(name, number);
         }
-        Err(remote::taken(name))
+        Err(taken(name))
     }
 
     /// Reprend ce qui n'est pas arrivé. Les connexions ont pu être rouvertes entre-temps.
@@ -680,6 +676,10 @@ impl Transfers {
         if job.conflict == Some(Conflict::Skip) && target.look(&path).await?.is_some() {
             return Err(CopyStop::Skipped);
         }
+        let _turn = match (source, target) {
+            (Side::Remote(source), Side::Remote(target)) => source.turn(target).await,
+            _ => None,
+        };
         let mut reader = source.read(&file.source).await?;
         let replace = job.conflict == Some(Conflict::Replace);
         // Réécrire sur place un fichier du même serveur pourrait vider la source, par un lien.

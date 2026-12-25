@@ -8,6 +8,7 @@ pub mod route;
 pub mod runs;
 pub mod tcp;
 pub mod tls;
+pub mod trust;
 pub mod whois;
 
 use std::net::SocketAddr;

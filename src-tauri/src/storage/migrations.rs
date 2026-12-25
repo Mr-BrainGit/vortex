@@ -12,6 +12,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_fondation.sql"),
     include_str!("../../migrations/0002_sessions.sql"),
     include_str!("../../migrations/0003_coffre.sql"),
+    include_str!("../../migrations/0004_certificats.sql"),
 ];
 
 pub fn run(connection: &mut Connection, path: Option<&Path>) -> AppResult<()> {

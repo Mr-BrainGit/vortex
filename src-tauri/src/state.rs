@@ -6,10 +6,10 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::documents::Documents;
 use crate::error::{AppError, AppResult};
+use crate::files::local::Local;
+use crate::files::transfers::Transfers;
 use crate::network::runs::Runs;
 use crate::sessions::Sessions;
-use crate::sftp::local::Local;
-use crate::sftp::transfers::Transfers;
 use crate::storage::{AppSettings, Database, private_directory};
 use crate::system::clipboard::SecretClipboard;
 use crate::system::logging::Logging;

@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import type { Pane } from '../../core/sessions/sessions';
-import { overSsh } from '../../core/sessions/protocols';
+import { inClear, overSsh } from '../../core/sessions/protocols';
 import { LibraryActions } from '../../core/actions/library-actions';
 import { serverClass, serverIcon } from '../../shared/look';
 import { Button } from '../../shared/ui/button';
@@ -86,7 +86,10 @@ export class ServerInfo {
       ...row('Bastion', info?.via.join(', ')),
       ...row('État', info ? `Connecté ${duration(session.connectedAt())}` : 'Non connecté'),
       ...row('Vitesse', serial ? `${connection.options.serial.baudRate} bauds` : null),
-      ...row('Chiffrement', connection.protocol === 'telnet' ? 'Aucun' : null),
+      ...row(
+        'Chiffrement',
+        inClear(connection.protocol) ? 'Aucun' : connection.protocol === 'ftps' ? 'TLS' : null,
+      ),
       ...row('Clé d’hôte', info?.algorithm && `Vérifiée, ${info.algorithm}`),
       ...row('Empreinte', info?.fingerprint, true),
       ...row('Description', connection.description),

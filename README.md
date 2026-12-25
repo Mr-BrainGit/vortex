@@ -9,7 +9,7 @@ terminal. Une boîte à outils réunit seize outils réseau, sécurité et donn�
 à la demande.
 
 État : [version 0.1.0](https://github.com/Mr-BrainGit/vortex/releases), première version publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
-historique local des commandes, FTP, RDP et VNC. Telnet et le port série sont dans le code, pas encore dans une version.
+historique local des commandes, RDP et VNC. FTP, FTPS, Telnet et le port série sont dans le code, pas encore dans une version.
 
 - [Guide d'utilisation](docs/guide.md)
 - [Sécurité : protections, audit et limites](docs/securite.md)
@@ -24,6 +24,7 @@ historique local des commandes, FTP, RDP et VNC. Telnet et le port série sont d
 | `npm run test:ui`     | Tests d'interface dans Chromium, avec un cœur simulé                               |
 | `npm run test:rust`   | Tests du cœur, et régénération des types TypeScript                                |
 | `npm run lint`        | ESLint et Clippy                                                                   |
+| `scripts/test-ftp.sh` | Fichiers par FTP et FTPS, sur vsftpd, ProFTPD et Pure-FTPd dans Docker             |
 | `scripts/test-ssh.sh` | Mot de passe, coffre, sudo et couleurs, sur un serveur OpenSSH jetable dans Docker |
 
 Prérequis : Node 26, Rust 1.100 et les [dépendances système de Tauri](https://v2.tauri.app/start/prerequisites/).
@@ -41,7 +42,7 @@ src-tauri/
   migrations/ schéma SQLite, un fichier numéroté par évolution
   src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
               network (outils réseau), ssh (protocole et clés), sessions (cycle de vie),
-              plain (Telnet et port série), sftp (fichiers et transferts), monitor (supervision),
+              plain (Telnet et port série), files (SFTP, FTP et transferts), monitor (supervision),
               vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
 e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
 ```
@@ -98,7 +99,7 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   appartient à un autre compte ou si le dossier est protégé. Une reprise ne recopie pas ce qui est arrivé, mais un
   fichier interrompu repart de zéro.
 - **Noms reçus d'un serveur.** Un serveur peut annoncer un fichier `../../.zshrc` : chaque nom est vérifié pour la
-  machine d'arrivée (`sftp/names.rs`). Les accents décomposés par macOS sont recomposés à l'envoi.
+  machine d'arrivée (`files/names.rs`). Les accents décomposés par macOS sont recomposés à l'envoi.
 - **Suppression à distance.** Définitive, toujours confirmée. Elle ne suit jamais un lien.
 - **Éditeur.** Texte UTF-8, 2 Mo au plus. Si le fichier a changé entre-temps, l'enregistrement demande un accord.
 - **Pas de glisser vers le Finder.** Tauri ne le permet pas sans greffon : on télécharge, ou on glisse vers le panneau
@@ -158,6 +159,15 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   de l'ordinateur n'est jamais donné. Un bastion SSH peut protéger le trajet jusqu'au réseau de l'équipement.
 - **Port série.** `serialport` (MPL-2.0, non modifiée) et `tokio-serial` (MIT), sans `libudev` sous Linux. Le cœur
   n'ouvre qu'un nom de port série, jamais un autre fichier.
+- **FTP et FTPS.** Par `suppaftp` (MIT ou Apache-2.0). `files/remote.rs` donne la même forme à SFTP et à FTP : l'explorateur
+  et les transferts ne les distinguent pas. Une connexion FTP ne fait qu'une chose à la fois : une sert aux dossiers, et
+  jusqu'à quatre aux transferts, moins si le serveur en refuse. Un téléchargement n'est complet qu'après l'accord du
+  serveur. FTPS ne se rabat jamais sur une connexion en clair, et l'adresse que le serveur donne pour les données est
+  ignorée : elle pourrait viser une autre machine.
+- **Reprise de session TLS.** Beaucoup de serveurs FTPS exigent que les données reprennent la session des commandes. Un
+  ticket TLS 1.3 ne sert qu'une fois : quand il n'en reste plus, la connexion est remplacée.
+- **Certificat accepté.** Un certificat que le système refuse peut être accepté pour un serveur et un port, après affichage
+  de son empreinte (`network/trust.rs`, table `trusted_certificate`). Un autre certificat repose la question.
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
 

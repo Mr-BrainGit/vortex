@@ -11,10 +11,10 @@ use ts_rs::TS;
 use super::exchange::{blocking, dialog};
 use super::sessions::{ChannelSink, context};
 use crate::error::{AppError, AppResult};
+use crate::files::local::{LocalPlace, volumes};
+use crate::files::transfers::{Order, Side, TransferStart};
+use crate::files::{Conflict, FolderListing, TextFile, TextVersion};
 use crate::sessions::{Purpose, Request};
-use crate::sftp::local::{LocalPlace, volumes};
-use crate::sftp::transfers::{Order, Side, TransferStart};
-use crate::sftp::{Conflict, FolderListing, TextFile, TextVersion};
 use crate::ssh::Size;
 use crate::state::AppState;
 
@@ -31,7 +31,7 @@ pub async fn files_open(
     channel: Channel<InvokeResponseBody>,
 ) -> AppResult<()> {
     let database = state.database()?;
-    if !database.protocol(&connection_id)?.is_ssh() {
+    if !database.protocol(&connection_id)?.has_files() {
         return Err(AppError::invalid("Cette connexion ne donne pas accès aux fichiers."));
     }
     let route = database.route(&connection_id)?;

@@ -32,6 +32,18 @@
       </span>
     </p>
   }
+  @if (connection.protocol === 'ftp') {
+    <p
+      class="mb-4 flex items-start gap-2 rounded-panel border border-line bg-group px-3.5 py-2.5"
+      role="note"
+    >
+      <svg lucideTriangleAlert [size]="16" class="mt-0.5 shrink-0 text-warn"></svg>
+      <span>
+        FTP envoie tout en clair, mot de passe et fichiers compris. Préférez SFTP ou FTPS dès que le
+        serveur le permet.
+      </span>
+    </p>
+  }
   <div class="grid grid-cols-2 gap-5">
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-server">
@@ -94,7 +106,7 @@
               />
             </div>
           }
-          @if (ssh()) {
+          @if (login()) {
             <div class="form-row">
               <label for="username">Utilisateur</label>
               <input
@@ -139,7 +151,9 @@
               />
             </div>
           }
-          @if (ssh() && (connection.authMethod === 'password' || connection.authMethod === 'key')) {
+          @if (
+            login() && (connection.authMethod === 'password' || connection.authMethod === 'key')
+          ) {
             <div class="form-row">
               <label for="login-secret">Coffre</label>
               <app-select
@@ -183,23 +197,25 @@
               </span>
             </div>
           }
-          <div class="form-row">
-            <label for="sudo-secret">{{ ssh() ? 'sudo' : 'Mot de passe' }}</label>
-            <app-select
-              fieldId="sudo-secret"
-              [none]="
-                connection.authMethod === 'password'
-                  ? 'Le même mot de passe'
-                  : 'Choisir le moment venu'
-              "
-              [choices]="sudoSecrets()"
-              [value]="connection.sudoSecretId"
-              (picked)="patch({ sudoSecretId: $event })"
-            />
-          </div>
+          @if (!ftp()) {
+            <div class="form-row">
+              <label for="sudo-secret">{{ ssh() ? 'sudo' : 'Mot de passe' }}</label>
+              <app-select
+                fieldId="sudo-secret"
+                [none]="
+                  connection.authMethod === 'password'
+                    ? 'Le même mot de passe'
+                    : 'Choisir le moment venu'
+                "
+                [choices]="sudoSecrets()"
+                [value]="connection.sudoSecretId"
+                (picked)="patch({ sudoSecretId: $event })"
+              />
+            </div>
+          }
         </div>
         <p class="form-hint">
-          @switch (ssh() ? connection.authMethod : 'terminal') {
+          @switch (login() ? connection.authMethod : 'terminal') {
             @case ('terminal') {
               L’équipement pose ses questions dans le terminal. Vortex y proposera ce mot de passe
               du coffre, sans jamais l’envoyer de lui-même.
@@ -232,10 +248,10 @@
     <div class="flex flex-col gap-4">
       <section aria-labelledby="editor-network">
         <h2 id="editor-network" class="form-title">
-          {{ serial() ? 'Terminal' : 'Réseau et terminal' }}
+          {{ serial() ? 'Terminal' : ftp() ? 'Réseau' : 'Réseau et terminal' }}
         </h2>
         <div class="form-group">
-          @if (!serial()) {
+          @if (!serial() && !ftp()) {
             <div class="form-row">
               <label for="jump">Bastion</label>
               <app-select
@@ -274,7 +290,7 @@
               (picked)="option({ encoding: $event ?? 'utf-8' })"
             />
           </div>
-          @if (connection.protocol !== 'telnet') {
+          @if (connection.protocol !== 'telnet' && !ftp()) {
             <div class="form-row">
               <label for="command">Commande</label>
               <input
@@ -425,7 +441,7 @@
       >
         {{ probing() ? 'Test en cours…' : 'Tester l’accès' }}
       </button>
-      @if (ssh()) {
+      @if (login()) {
         <button
           appButton
           type="button"

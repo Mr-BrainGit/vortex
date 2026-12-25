@@ -25,6 +25,9 @@ fn with_key(current: &str, key: &str) -> AppResult<Option<String>> {
 impl Remote {
     /// `false` si le serveur acceptait déjà cette clé. Les clés présentes ne sont jamais retirées.
     pub async fn authorize(&self, key: &str) -> AppResult<bool> {
+        if matches!(self, Self::Ftp(_)) {
+            return Err(AppError::invalid("Une clé SSH s'installe par une connexion SSH ou SFTP."));
+        }
         let home = self.list(None).await?.path;
         self.authorize_in(&home, key).await
     }

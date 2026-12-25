@@ -11,7 +11,7 @@ use tokio::fs::File;
 use ts_rs::TS;
 
 use super::names::local_name;
-use super::remote::taken;
+use super::sftp::taken;
 use super::{Crumb, FileEntry, FileKind, FolderListing};
 use crate::error::{AppError, AppResult, ErrorCode};
 

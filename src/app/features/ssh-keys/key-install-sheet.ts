@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { AppFailure } from '../../core/errors/app-failure';
 import { Notices } from '../../core/errors/notices';
 import { CoreApi } from '../../core/ipc/core-api';
+import { overSsh } from '../../core/sessions/protocols';
 import { Sessions } from '../../core/sessions/sessions';
 import { serverClass } from '../../shared/look';
 import { Sheet } from '../../shared/ui/sheet';
@@ -56,7 +57,10 @@ import { Sheet } from '../../shared/ui/sheet';
 export class KeyInstallSheet {
   private readonly api = inject(CoreApi);
   private readonly notices = inject(Notices);
-  protected readonly panes = inject(Sessions).reachable;
+  private readonly sessions = inject(Sessions);
+  protected readonly panes = computed(() =>
+    this.sessions.reachable().filter((pane) => overSsh(pane.server().connection.protocol)),
+  );
   readonly name = input.required<string>();
   readonly publicKey = input.required<string>();
   readonly closed = output();

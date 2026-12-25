@@ -317,7 +317,7 @@ async fn tunnel(
     Ok(channel.into_stream())
 }
 
-async fn dial(hop: &Hop, limit: Duration) -> Result<TcpStream, AppError> {
+pub async fn dial(hop: &Hop, limit: Duration) -> Result<TcpStream, AppError> {
     let work = async {
         let addresses: Vec<_> = tokio::net::lookup_host((hop.host.as_str(), hop.port))
             .await

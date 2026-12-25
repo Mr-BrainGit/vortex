@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use super::prompts::PasswordPrompt;
 use crate::error::AppError;
+use crate::network::tls::TlsCertificate;
 pub use crate::secret::Secret;
 use crate::storage::AuthMethod;
 
@@ -73,6 +74,14 @@ pub enum Question {
         algorithm: String,
         fingerprint: String,
     },
+    /// Le système refuse ce certificat TLS. `changed` : un autre avait été accepté pour ce serveur.
+    Certificate {
+        server: String,
+        address: String,
+        problem: String,
+        changed: bool,
+        certificate: Box<TlsCertificate>,
+    },
 }
 
 #[derive(Debug, Deserialize, TS)]
@@ -102,7 +111,7 @@ pub enum Answer {
         method: AuthMethod,
         key_path: Option<String>,
     },
-    /// Accord pour la clé d'hôte affichée, et pour elle seule.
+    /// Accord pour la clé d'hôte ou le certificat affiché, et pour lui seul.
     Trust,
 }
 

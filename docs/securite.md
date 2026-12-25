@@ -5,18 +5,18 @@ développement. Ce n'est pas un audit indépendant : il en faudrait un avant un 
 
 ## Ce qui est protégé, et comment
 
-| Risque                              | Protection                                                                                 |
-| ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| Vol des fichiers de l'ordinateur    | Secrets chiffrés en AES-256-GCM, clé protégée par Argon2id                                 |
-| Faux serveur                        | Clé inconnue montrée avant tout envoi, clé changée toujours bloquante                      |
-| Serveur malveillant                 | Noms de fichiers vérifiés, caractères d'échappement filtrés, liens cachés inactifs         |
-| Injection de commandes              | Aucun shell local. Programmes appelés par chemin complet, avec une adresse IP déjà résolue |
-| Injection SQL                       | Requêtes préparées partout                                                                 |
-| Page étrangère dans la fenêtre      | CSP stricte, et navigation limitée à l'interface livrée                                    |
-| Certificat TLS invalide             | Refusé. Seul l'outil d'inspection continue, sans échanger de données                       |
-| Protocole non chiffré               | Telnet désactivé par défaut, refusé par le cœur, puis signalé pendant toute la session     |
-| Fuite par les journaux              | Ni secret, ni adresse, ni nom d'utilisateur                                                |
-| Dépendance compromise ou vulnérable | Versions verrouillées, licences relues, bases OSV et npm consultées                        |
+| Risque                              | Protection                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| Vol des fichiers de l'ordinateur    | Secrets chiffrés en AES-256-GCM, clé protégée par Argon2id                                  |
+| Faux serveur                        | Clé inconnue montrée avant tout envoi, clé changée toujours bloquante                       |
+| Serveur malveillant                 | Noms de fichiers vérifiés, caractères d'échappement filtrés, liens cachés inactifs          |
+| Injection de commandes              | Aucun shell local. Programmes appelés par chemin complet, avec une adresse IP déjà résolue  |
+| Injection SQL                       | Requêtes préparées partout                                                                  |
+| Page étrangère dans la fenêtre      | CSP stricte, et navigation limitée à l'interface livrée                                     |
+| Certificat TLS invalide             | Refusé, sauf accord donné en FTPS pour ce certificat précis, après affichage de l'empreinte |
+| Protocole non chiffré               | Telnet désactivé par défaut. FTP annoncé à la création. Mention pendant toute la session    |
+| Fuite par les journaux              | Ni secret, ni adresse, ni nom d'utilisateur                                                 |
+| Dépendance compromise ou vulnérable | Versions verrouillées, licences relues, bases OSV et npm consultées                         |
 
 ## Points corrigés pendant l'audit
 
@@ -38,7 +38,7 @@ avec des milliers d'entrées abîmées, à chaque passage des tests.
   mémoire à coup sûr.
 - Le nom, la catégorie et l'utilisateur d'un secret ne sont pas chiffrés, comme vos connexions.
 - L'interface peut demander l'envoi d'un fichier local par son chemin, sauf ceux du dossier de Vortex.
-- Une session Telnet autorisée circule en clair : quiconque écoute le réseau peut la lire et la modifier.
+- Une session Telnet ou FTP circule en clair : quiconque écoute le réseau peut la lire et la modifier.
 - Un gestionnaire d'historique du presse-papiers peut garder une copie d'un secret copié.
 - Les certificats d'autorité de `known_hosts` (`@cert-authority`) sont ignorés : la clé est alors demandée.
 - Si une future version modifie la base, la copie faite avant la migration garde l'ancienne clé chiffrée du coffre.

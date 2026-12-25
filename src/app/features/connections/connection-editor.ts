@@ -12,7 +12,7 @@ import { LibraryActions } from '../../core/actions/library-actions';
 import { AppStore } from '../../core/state/app.store';
 import { VaultStore } from '../../core/state/vault.store';
 import { LibraryStore } from '../../core/state/library.store';
-import { DEFAULT_PORT, overSsh } from '../../core/sessions/protocols';
+import { DEFAULT_PORT, isFtp, overSsh } from '../../core/sessions/protocols';
 import { Session } from '../../core/sessions/session';
 import { AUTH_METHODS, COLORS, ICON_CHOICES, type Choice } from '../../shared/look';
 import { HostKeyChanged } from '../../shared/session/host-key-changed';
@@ -89,6 +89,8 @@ export class ConnectionEditor {
   protected readonly protocols: readonly Choice<Protocol>[] = [
     { value: 'ssh', label: 'SSH' },
     { value: 'sftp', label: 'SFTP' },
+    { value: 'ftps', label: 'FTPS' },
+    { value: 'ftp', label: 'FTP' },
     { value: 'telnet', label: 'Telnet' },
     { value: 'serial', label: 'Port série' },
   ];
@@ -120,6 +122,9 @@ export class ConnectionEditor {
   });
   protected readonly draft = computed(() => this.edited() ?? this.original());
   protected readonly ssh = computed(() => overSsh(this.draft().protocol));
+  protected readonly ftp = computed(() => isFtp(this.draft().protocol));
+  /** Vortex s'identifie lui-même. Sinon, l'équipement pose ses questions dans le terminal. */
+  protected readonly login = computed(() => this.ssh() || this.ftp());
   protected readonly serial = computed(() => this.draft().protocol === 'serial');
   protected readonly telnetEnabled = computed(() => this.app.settings()?.telnetEnabled ?? false);
 
@@ -183,7 +188,7 @@ export class ConnectionEditor {
   }
 
   protected setProtocol(protocol: Protocol): void {
-    const { protocol: before, port, host } = this.draft();
+    const { protocol: before, port, host, authMethod, options } = this.draft();
     if (protocol === before) return;
     // Le nom d'un port série n'est pas celui d'un serveur.
     const kept = protocol === 'serial' || before === 'serial' ? '' : host;
@@ -191,8 +196,15 @@ export class ConnectionEditor {
       protocol,
       host: kept,
       port: port === DEFAULT_PORT[before] ? DEFAULT_PORT[protocol] : port,
-      ...(overSsh(protocol) ? {} : { authMethod: 'ask', username: null }),
-      ...(overSsh(before) || !overSsh(protocol) ? {} : { authMethod: 'password' }),
+      ...(overSsh(protocol) || isFtp(protocol) ? {} : { authMethod: 'ask', username: null }),
+      // FTP ne connaît que le mot de passe.
+      ...((isFtp(protocol) && authMethod !== 'password') ||
+      (overSsh(protocol) && !overSsh(before) && !isFtp(before))
+        ? { authMethod: 'password' }
+        : {}),
+      ...(isFtp(protocol) || isFtp(before)
+        ? { jumpConnectionId: null, options: { ...options, direct: isFtp(protocol) } }
+        : {}),
     });
   }
 

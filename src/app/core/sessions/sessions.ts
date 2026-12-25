@@ -24,7 +24,7 @@ import {
   type Layout,
   type Side,
 } from './layout';
-import { overSsh } from './protocols';
+import { hasFiles, hasTerminal } from './protocols';
 import { Session } from './session';
 
 export type PaneKind = 'terminal' | 'files';
@@ -50,7 +50,7 @@ export interface Tab {
 export const SESSIONS_PATH = '/sessions';
 
 const kindOf = (connection: Connection): PaneKind =>
-  connection.protocol === 'sftp' ? 'files' : 'terminal';
+  hasTerminal(connection.protocol) ? 'terminal' : 'files';
 
 /** Onglets et panneaux ouverts. */
 @Injectable({ providedIn: 'root' })
@@ -86,11 +86,11 @@ export class Sessions {
   );
   /** Terminaux connectés. */
   readonly connected = computed(() => this.live().filter(({ kind }) => kind === 'terminal'));
-  /** Un panneau connecté par serveur SSH, de quoi atteindre ses fichiers. */
+  /** Un panneau connecté par serveur, de quoi atteindre ses fichiers. */
   readonly reachable = computed(() => [
     ...new Map(
       this.live()
-        .filter((item) => overSsh(item.server().connection.protocol))
+        .filter((item) => hasFiles(item.server().connection.protocol))
         .map((item) => [item.connectionId, item]),
     ).values(),
   ]);

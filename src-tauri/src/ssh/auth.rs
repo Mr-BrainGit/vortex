@@ -13,14 +13,13 @@ use tokio::time::timeout;
 use zeroize::Zeroizing;
 
 use super::agent;
-use super::dialogue::{
-    Answer, Dialogue, InteractiveField, Question, Secret, SessionEvent, Step, Stop, unexpected,
-};
+use super::dialogue::{Answer, Dialogue, InteractiveField, Question, Secret, Step, Stop, unexpected};
 use super::link::{Client, Context, address_of, kind};
 use super::prompts::asks_password;
 use crate::error::{AppError, ErrorCode};
-use crate::storage::{AuthMethod, Hop, SecretCategory, Text, check_optional, check_username};
-use crate::vault::{Kept, Stored};
+use crate::login::Login;
+use crate::storage::{AuthMethod, Hop, SecretCategory, Text, check_optional};
+use crate::vault::Stored;
 
 /// Noms essayés par OpenSSH quand aucune clé n'est indiquée.
 const DEFAULT_KEYS: [&str; 3] = ["id_ed25519", "id_ecdsa", "id_rsa"];
@@ -51,23 +50,7 @@ impl From<AuthResult> for Progress {
 
 struct Attempt<'a> {
     handle: Handle<Client>,
-    hop: &'a Hop,
-    context: &'a Context,
-    dialogue: &'a Dialogue,
-    user: String,
-    account: String,
-    /// Le secret associé ne sert qu'une fois : le renvoyer après un refus épuiserait les essais.
-    stored_used: bool,
-    /// À retenir si le serveur accepte.
-    pending: Option<Pending>,
-}
-
-/// Ce que l'utilisateur a demandé de retenir avec sa réponse.
-enum Pending {
-    /// Une valeur saisie, à écrire dans le coffre.
-    Value { value: Secret, category: SecretCategory },
-    /// Un secret du coffre, à associer à la connexion.
-    Link { secret_id: String },
+    login: Login<'a>,
 }
 
 /// Rend la connexion identifiée et le nom d'utilisateur retenu.
@@ -77,34 +60,31 @@ pub async fn authenticate(
     context: &Context,
     dialogue: &Dialogue,
 ) -> Result<(Handle<Client>, String), Stop> {
-    let user = match &hop.username {
-        Some(user) => user.clone(),
-        None => {
-            let answer = dialogue.ask_text(Question::Username { server: hop.name.clone() }).await?;
-            check_username(Some(answer.expose()))?
-                .ok_or_else(|| AppError::invalid("Le nom d'utilisateur est obligatoire."))?
-        }
-    };
-    let account = format!("{user}@{}", address_of(hop));
+    let login = Login::new(hop, &address_of(hop), context, dialogue).await?;
     dialogue.step(&hop.name, Step::Authenticating);
-    let mut attempt =
-        Attempt { handle, hop, context, dialogue, user, account, stored_used: false, pending: None };
+    let mut attempt = Attempt { handle, login };
     attempt.run().await?;
-    attempt.remember().await;
-    Ok((attempt.handle, attempt.user))
+    attempt.login.remember().await;
+    Ok((attempt.handle, attempt.login.user))
 }
 
 impl Attempt<'_> {
     async fn run(&mut self) -> Result<(), Stop> {
-        let user = self.user.clone();
+        let user = self.login.user.clone();
         // Sans secret : le serveur répond par la liste de ce qu'il accepte.
-        let mut accepted = match reply(&self.hop.name, self.handle.authenticate_none(user)).await?.into() {
-            Progress::Done => return Ok(()),
-            Progress::More(methods) | Progress::Refused(methods) => methods,
-        };
-        let (method, key_path) = match self.hop.auth {
+        let mut accepted =
+            match reply(&self.login.hop.name, self.handle.authenticate_none(user)).await?.into() {
+                Progress::Done => return Ok(()),
+                Progress::More(methods) | Progress::Refused(methods) => methods,
+            };
+        let (method, key_path) = match self.login.hop.auth {
             AuthMethod::Ask => {
-                match self.dialogue.ask(Question::Method { account: self.account.clone() }).await? {
+                match self
+                    .login
+                    .dialogue
+                    .ask(Question::Method { account: self.login.account.clone() })
+                    .await?
+                {
                     Answer::Method { method, key_path } if method != AuthMethod::Ask => (
                         method,
                         check_optional(key_path.as_deref(), "Le chemin de la clé", Text::Line(1024))?,
@@ -112,7 +92,7 @@ impl Attempt<'_> {
                     _ => return Err(unexpected()),
                 }
             }
-            method => (method, self.hop.key_path.clone()),
+            method => (method, self.login.hop.key_path.clone()),
         };
         let mut progress = match method {
             AuthMethod::Key => self.key(&accepted, key_path.as_deref()).await?,
@@ -136,10 +116,10 @@ impl Attempt<'_> {
         let mut refused = false;
         loop {
             let progress = if accepted.contains(&MethodKind::Password) {
-                let password = self.password(refused).await?;
+                let password = self.login.password(refused).await?;
                 reply(
-                    &self.hop.name,
-                    self.handle.authenticate_password(self.user.as_str(), password.expose()),
+                    &self.login.hop.name,
+                    self.handle.authenticate_password(self.login.user.as_str(), password.expose()),
                 )
                 .await?
                 .into()
@@ -161,118 +141,9 @@ impl Attempt<'_> {
         }
     }
 
-    /// Secret associé à la connexion, sinon saisie ou choix de l'utilisateur.
-    async fn password(&mut self, refused: bool) -> Result<Secret, Stop> {
-        self.pending = None;
-        if !refused
-            && self.hop.auth == AuthMethod::Password
-            && let Some(stored) = self.stored().await?
-        {
-            return Ok(stored.content.value);
-        }
-        loop {
-            let question = Question::Password {
-                account: self.account.clone(),
-                refused,
-                can_save: self.hop.id.is_some() && self.hop.auth != AuthMethod::Key,
-                stored: self.stored_name(),
-            };
-            if let Some(value) = self.answer(question, SecretCategory::SshPassword).await? {
-                return Ok(value);
-            }
-        }
-    }
-
-    /// `None` si le secret choisi n'a pas pu être lu : la question se pose à nouveau.
-    async fn answer(&mut self, question: Question, category: SecretCategory) -> Result<Option<Secret>, Stop> {
-        self.pending = None;
-        match self.dialogue.ask(question).await? {
-            Answer::Text { value, save } => {
-                if save {
-                    self.pending = Some(Pending::Value { value: value.clone(), category });
-                }
-                Ok(Some(value))
-            }
-            Answer::Stored { secret_id, link } => {
-                let Some(stored) = self.open(&secret_id).await? else { return Ok(None) };
-                if link {
-                    self.pending = Some(Pending::Link { secret_id });
-                }
-                Ok(Some(stored.content.value))
-            }
-            _ => Err(unexpected()),
-        }
-    }
-
-    fn stored_name(&self) -> Option<String> {
-        self.context.secrets.name(self.hop.login_secret.as_deref()?).ok()
-    }
-
-    async fn stored(&mut self) -> Result<Option<Stored>, Stop> {
-        match &self.hop.login_secret {
-            Some(id) if !self.stored_used => {
-                self.stored_used = true;
-                self.open(id).await
-            }
-            _ => Ok(None),
-        }
-    }
-
-    /// Attend le déverrouillage du coffre si besoin. `None` si l'utilisateur préfère répondre à la main.
-    async fn open(&self, id: &str) -> Result<Option<Stored>, Stop> {
-        loop {
-            match self.context.secrets.read(id) {
-                Ok(stored) => return Ok(Some(stored)),
-                Err(error) if error.code == ErrorCode::VaultLocked => {
-                    let secret = self.context.secrets.name(id)?;
-                    match self
-                        .dialogue
-                        .ask(Question::Unlock { account: self.account.clone(), secret })
-                        .await?
-                    {
-                        Answer::Unlocked => {}
-                        Answer::Manual => return Ok(None),
-                        _ => return Err(unexpected()),
-                    }
-                }
-                Err(error) if error.code == ErrorCode::NotFound => return Ok(None),
-                Err(error) => return Err(error.into()),
-            }
-        }
-    }
-
-    /// Le serveur a accepté : la réponse peut être retenue. Un échec est signalé sans couper la session.
-    async fn remember(&mut self) {
-        let (Some(pending), Some(connection)) = (self.pending.take(), self.hop.id.clone()) else { return };
-        let mut name = format!("{}@{}", self.user, self.hop.name);
-        let result = match &pending {
-            Pending::Link { secret_id } => self.context.secrets.name(secret_id).map(|found| {
-                name = found;
-                secret_id.clone()
-            }),
-            Pending::Value { value, category } => {
-                let existing = self.hop.login_secret.as_deref();
-                if let Some(found) = self.stored_name() {
-                    name = found;
-                } else if *category == SecretCategory::Passphrase {
-                    name = format!("Clé de {}", self.hop.name);
-                }
-                let new = Kept { name: &name, category: *category, username: Some(&self.user), value };
-                self.context.secrets.keep(existing, new)
-            }
-        };
-        let method = if self.hop.auth == AuthMethod::Key { AuthMethod::Key } else { AuthMethod::Password };
-        let result =
-            result.and_then(|id| self.context.database.use_secret_to_log_in(&connection, method, &id));
-        if let Err(error) = &result {
-            tracing::error!(code = ?error.code, "réponse non enregistrée dans le coffre");
-        }
-        self.dialogue.sink().event(SessionEvent::Remembered { name, error: result.err() });
-    }
-
     async fn interactive(&mut self, refused: bool) -> Result<Progress, Stop> {
-        let start = self.handle.authenticate_keyboard_interactive_start(self.user.as_str(), None);
-        let mut answer = reply(&self.hop.name, start).await?;
+        let start = self.handle.authenticate_keyboard_interactive_start(self.login.user.as_str(), None);
+        let mut answer = reply(&self.login.hop.name, start).await?;
         loop {
             let (name, instructions, prompts) = match answer {
                 Reply::Success => return Ok(Progress::Done),
@@ -292,36 +163,37 @@ impl Attempt<'_> {
             let plain = matches!(&prompts[..], [only] if !only.echo && asks_password(&only.prompt))
                 && instructions.trim().is_empty();
             if plain {
-                values = vec![self.password(refused).await?];
+                values = vec![self.login.password(refused).await?];
             } else if !prompts.is_empty() {
                 let fields = prompts
                     .iter()
                     .map(|p| InteractiveField { label: from_server(&p.prompt), echo: p.echo })
                     .collect();
                 let question = Question::Interactive {
-                    account: self.account.clone(),
+                    account: self.login.account.clone(),
                     title: from_server(&name),
                     instructions: from_server(&instructions),
                     fields,
                 };
-                match self.dialogue.ask(question).await? {
+                match self.login.dialogue.ask(question).await? {
                     Answer::Fields { values: given } if given.len() == prompts.len() => values = given,
                     _ => return Err(unexpected()),
                 }
             }
             let responses = values.iter().map(|value| value.expose().to_owned()).collect();
-            answer = reply(&self.hop.name, self.handle.authenticate_keyboard_interactive_respond(responses))
-                .await?;
+            answer =
+                reply(&self.login.hop.name, self.handle.authenticate_keyboard_interactive_respond(responses))
+                    .await?;
         }
     }
 
     async fn key(&mut self, accepted: &MethodSet, path: Option<&str>) -> Result<Progress, Stop> {
         self.require_keys(accepted)?;
-        let stored = if self.hop.auth == AuthMethod::Key { self.stored().await? } else { None };
+        let stored = if self.login.hop.auth == AuthMethod::Key { self.login.stored().await? } else { None };
         let key = match stored {
             Some(Stored { category: SecretCategory::SshKey, content }) => {
                 let text = Zeroizing::new(content.value.expose().as_bytes().to_vec());
-                let label = self.stored_name().unwrap_or_default();
+                let label = self.login.stored_name().unwrap_or_default();
                 self.decode(text, label, content.passphrase).await?
             }
             stored => {
@@ -332,7 +204,9 @@ impl Attempt<'_> {
         };
         let hash_alg = self.hash_for(key.algorithm().is_rsa()).await;
         let key = PrivateKeyWithHashAlg::new(Arc::new(key), hash_alg);
-        match reply(&self.hop.name, self.handle.authenticate_publickey(self.user.as_str(), key)).await?.into()
+        match reply(&self.login.hop.name, self.handle.authenticate_publickey(self.login.user.as_str(), key))
+            .await?
+            .into()
         {
             Progress::Refused(methods) => {
                 Err(self.refused(&methods, "Le serveur a refusé cette clé.").with_action(
@@ -365,7 +239,7 @@ impl Attempt<'_> {
         }
         let mut remaining = accepted.clone();
         for identity in identities.into_iter().take(MAX_AGENT_KEYS) {
-            let user = self.user.as_str();
+            let user = self.login.user.as_str();
             let result = match identity {
                 AgentIdentity::PublicKey { key, .. } => {
                     let hash_alg = self.hash_for(key.algorithm().is_rsa()).await;
@@ -405,14 +279,14 @@ impl Attempt<'_> {
         match self.handle.best_supported_rsa_hash().await {
             Ok(Some(Some(hash))) => Some(hash),
             // SHA-1 n'est utilisé que si l'utilisateur a autorisé les algorithmes anciens.
-            _ if self.hop.legacy_algorithms => None,
+            _ if self.login.hop.legacy_algorithms => None,
             _ => Some(HashAlg::Sha512),
         }
     }
 
     fn key_path(&self, path: Option<&str>) -> Result<PathBuf, Stop> {
         let Some(path) = path else {
-            let folder = self.context.home.join(".ssh");
+            let folder = self.login.context.home.join(".ssh");
             return DEFAULT_KEYS.iter().map(|name| folder.join(name)).find(|path| path.is_file()).ok_or_else(
                 || {
                     AppError::new(ErrorCode::SshKeyFile, "Aucune clé privée n'est choisie.")
@@ -422,7 +296,7 @@ impl Attempt<'_> {
             );
         };
         let relative = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\"));
-        Ok(relative.map_or_else(|| PathBuf::from(path), |rest| self.context.home.join(rest)))
+        Ok(relative.map_or_else(|| PathBuf::from(path), |rest| self.login.context.home.join(rest)))
     }
 
     /// `label` désigne la clé si sa phrase secrète, absente ou fausse, doit être demandée.
@@ -448,10 +322,10 @@ impl Attempt<'_> {
                     let question = Question::Passphrase {
                         key_path: label.clone(),
                         refused: asked,
-                        can_save: self.hop.id.is_some() && self.hop.auth == AuthMethod::Key,
-                        stored: self.stored_name(),
+                        can_save: self.login.hop.id.is_some() && self.login.hop.auth == AuthMethod::Key,
+                        stored: self.login.stored_name(),
                     };
-                    passphrase = self.answer(question, SecretCategory::Passphrase).await?;
+                    passphrase = self.login.answer(question, SecretCategory::Passphrase).await?;
                 }
                 Err(_) => {
                     return Err(AppError::new(

@@ -61,6 +61,31 @@ interface Field {
           <p class="text-xs text-muted">Clé présentée ({{ asked.algorithm }})</p>
           <p class="selectable font-mono text-xs break-all">{{ asked.fingerprint }}</p>
         </div>
+      } @else if (asked.kind === 'certificate') {
+        @if (asked.changed) {
+          <p role="alert" class="text-danger">
+            Le certificat de ce serveur a changé depuis votre dernier accord. Il a pu être
+            renouvelé, ou quelqu’un se fait passer pour ce serveur. Vérifiez avant de continuer.
+          </p>
+        }
+        <p>
+          Votre ordinateur ne reconnaît pas le certificat de
+          <span class="font-mono">{{ asked.address }}</span>. {{ asked.problem }} Comparez son
+          empreinte avec celle donnée par l’administrateur du serveur. Aucun mot de passe ne lui a
+          été envoyé.
+        </p>
+        <dl
+          class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-panel border border-line bg-group px-3 py-2 text-xs"
+        >
+          <dt class="text-muted">Présenté par</dt>
+          <dd class="selectable break-all">{{ asked.certificate.subject }}</dd>
+          <dt class="text-muted">Signé par</dt>
+          <dd class="selectable break-all">{{ asked.certificate.issuer }}</dd>
+          <dt class="text-muted">Expire le</dt>
+          <dd>{{ day(asked.certificate.notAfter) }}</dd>
+          <dt class="text-muted">SHA-256</dt>
+          <dd class="selectable font-mono break-all">{{ asked.certificate.sha256 }}</dd>
+        </dl>
       } @else {
         @if (subtitle(); as text) {
           <p class="-mt-2 text-muted whitespace-pre-line">{{ text }}</p>
@@ -153,7 +178,7 @@ interface Field {
           [disabled]="incomplete()"
           (click)="submit($event)"
         >
-          {{ asked.kind === 'host_key' ? 'Faire confiance et continuer' : 'Continuer' }}
+          {{ trusting() ? 'Faire confiance et continuer' : 'Continuer' }}
         </button>
       </div>
     </form>
@@ -171,6 +196,9 @@ export class SessionPrompt {
   readonly answered = output<Answer>();
   readonly cancelled = output();
 
+  protected readonly trusting = computed(() =>
+    ['host_key', 'certificate'].includes(this.question().kind),
+  );
   protected readonly methods = AUTH_METHODS;
   protected readonly method = linkedSignal<Question, AuthMethod>({
     source: this.question,
@@ -254,6 +282,7 @@ export class SessionPrompt {
       case 'unlock':
         return 'Coffre verrouillé';
       case 'host_key':
+      case 'certificate':
         return `Faire confiance à « ${question.server} » ?`;
     }
   });
@@ -293,7 +322,7 @@ export class SessionPrompt {
       this.question();
       if (!this.focused() || this.gate()) return;
       const field = this.first()?.nativeElement;
-      // Pour une clé d'hôte, Entrée ne doit pas valoir accord : le focus va à « Annuler ».
+      // Pour une clé d'hôte ou un certificat, Entrée ne doit pas valoir accord : le focus va à « Annuler ».
       (field ?? this.host.nativeElement.querySelector<HTMLElement>('select, button'))?.focus();
     });
   }
@@ -309,6 +338,10 @@ export class SessionPrompt {
   private send(answer: Answer): void {
     if (this.vault.unlocked()) this.answered.emit(answer);
     else this.waiting.set(answer);
+  }
+
+  protected day(seconds: number): string {
+    return new Date(seconds * 1000).toLocaleDateString('fr', { dateStyle: 'long' });
   }
 
   protected setValue(index: number, value: string): void {
@@ -336,6 +369,7 @@ export class SessionPrompt {
     this.values.set(values.map(() => ''));
     switch (question.kind) {
       case 'host_key':
+      case 'certificate':
         this.answered.emit({ kind: 'trust' });
         break;
       case 'method': {

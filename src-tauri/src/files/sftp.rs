@@ -22,7 +22,7 @@ pub(super) const PIPELINE: usize = 16;
 const MODE: u32 = 0o7777;
 
 /// Canal SFTP ouvert sur une connexion. Il la garde ouverte tant qu'il existe.
-pub struct Remote {
+pub struct Sftp {
     sftp: SftpSession,
     link: Arc<Link>,
     broken: AtomicBool,
@@ -39,8 +39,8 @@ pub struct Incoming {
     replaces: bool,
 }
 
-impl Remote {
-    pub async fn open(link: Arc<Link>) -> AppResult<Arc<Self>> {
+impl Sftp {
+    pub async fn open(link: Arc<Link>) -> AppResult<Self> {
         let refused = || {
             AppError::new(ErrorCode::SshProtocol, "Ce serveur n'ouvre pas le transfert de fichiers (SFTP).")
                 .action("Le service SFTP y est peut-être désactivé, ou réservé à d'autres comptes.")
@@ -73,7 +73,7 @@ impl Remote {
             })
         };
         let sftp = timeout(OPENING, work).await.map_err(|_| refused().detail("aucune réponse"))??;
-        Ok(Arc::new(Self { sftp, link, broken: AtomicBool::new(false) }))
+        Ok(Self { sftp, link, broken: AtomicBool::new(false) })
     }
 
     pub fn is_open(&self) -> bool {
@@ -383,7 +383,7 @@ fn entry(name: String, attributes: &Metadata) -> FileEntry {
     }
 }
 
-fn crumbs(path: &str) -> Vec<Crumb> {
+pub(super) fn crumbs(path: &str) -> Vec<Crumb> {
     let mut crumbs = vec![Crumb { name: "/".into(), path: "/".into() }];
     let mut current = String::new();
     for name in path.split('/').filter(|name| !name.is_empty()) {
@@ -398,7 +398,7 @@ pub(super) fn taken(name: &str) -> AppError {
         .action("Choisissez un autre nom.")
 }
 
-fn interrupted() -> AppError {
+pub(super) fn interrupted() -> AppError {
     AppError::new(ErrorCode::SshInterrupted, "Le serveur ne répond plus au transfert de fichiers.")
         .action("Vérifiez votre réseau, puis réessayez.")
 }

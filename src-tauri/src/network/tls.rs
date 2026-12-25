@@ -24,7 +24,7 @@ use crate::error::{AppError, AppResult};
 
 const WAIT: Duration = Duration::from_secs(10);
 
-#[derive(Debug, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TlsCertificate {
@@ -141,7 +141,7 @@ pub fn explain(error: &rustls::Error) -> String {
     .into()
 }
 
-fn describe(der: &[u8]) -> Option<TlsCertificate> {
+pub(super) fn describe(der: &[u8]) -> Option<TlsCertificate> {
     let (_, certificate) = X509Certificate::from_der(der).ok()?;
     let key = match certificate.public_key().parsed() {
         Ok(PublicKey::RSA(key)) => format!("RSA {} bits", key.key_size()),

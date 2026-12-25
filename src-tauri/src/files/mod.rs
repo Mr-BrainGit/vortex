@@ -1,10 +1,13 @@
-//! Fichiers d'un serveur, par le protocole SFTP. Il passe par une connexion SSH déjà ouverte :
-//! ni nouvelle identification, ni commande exécutée sur le serveur.
+//! Fichiers d'un serveur. SFTP passe par une connexion SSH déjà ouverte : ni nouvelle identification, ni
+//! commande exécutée sur le serveur. FTP a ses propres connexions.
 
 mod authorized;
+pub mod ftp;
+mod ftp_list;
 pub mod local;
 mod names;
 mod remote;
+mod sftp;
 mod text;
 pub mod transfers;
 

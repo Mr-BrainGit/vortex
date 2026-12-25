@@ -223,9 +223,16 @@ export class Actions {
     );
     if (pane.kind === 'files') {
       return [
-        this.action('session-terminal', 'Ouvrir un terminal sur ce serveur', LucideTerminal, () =>
-          this.sessions.openTerminal(pane),
-        ),
+        ...(overSsh(pane.server().connection.protocol)
+          ? [
+              this.action(
+                'session-terminal',
+                'Ouvrir un terminal sur ce serveur',
+                LucideTerminal,
+                () => this.sessions.openTerminal(pane),
+              ),
+            ]
+          : []),
         ...reconnect,
         workspaces,
         close,

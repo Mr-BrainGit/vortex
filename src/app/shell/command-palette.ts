@@ -111,10 +111,7 @@ export class CommandPalette {
         label: connection.name,
         detail: [connection.host, path].filter(Boolean).join(', '),
         icon: serverIcon(connection.icon),
-        run: () =>
-          connection.protocol !== 'sftp'
-            ? this.libraryActions.connect([connection.id])
-            : this.libraryActions.reveal(connection.id),
+        run: () => this.libraryActions.connect([connection.id]),
       }));
     const tools = this.actions.tools.filter((tool) => matches(tool.label, query));
     return [...servers, ...actions, ...tools];
