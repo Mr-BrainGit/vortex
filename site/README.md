@@ -2,6 +2,9 @@
 
 Page statique, sans dépendance ni étape de construction. Ouvrir `index.html` suffit pour la voir.
 
+En ligne : https://mr-braingit.github.io/vortex/. Chaque modification de `site` poussée sur `master` la met à jour
+(`.github/workflows/site.yml`).
+
 ## Changer de version
 
 Tout se règle dans `config.js` : l'adresse du dépôt, la version publiée et le nom des installateurs.
