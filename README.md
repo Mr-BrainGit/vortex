@@ -2,12 +2,17 @@
 
 Client SSH de bureau pour macOS, Windows et Linux. Tauri 2 et Rust pour le cœur, Angular 22 pour l'interface.
 
-État : phase 7 (outils, clés et supervision). On ouvre de vraies sessions SSH, en onglets et en panneaux, avec
-vérification des clés d'hôte, bastions, reconnexion, envoi groupé et espaces de travail. Les mots de passe et les clés
-se gardent dans un coffre chiffré, qui sert à la connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur
-s'ouvrent dans un onglet, par la connexion du terminal. Une boîte à outils réunit seize outils réseau, sécurité et
-données, et l'état d'un serveur connecté s'affiche à la demande. Pas encore là : déverrouillage biométrique,
-certificats SSH, tunnels et historique local des commandes.
+On ouvre de vraies sessions SSH, en onglets et en panneaux, avec vérification des clés d'hôte, bastions, reconnexion,
+envoi groupé et espaces de travail. Les mots de passe et les clés se gardent dans un coffre chiffré, qui sert à la
+connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur s'ouvrent dans un onglet, par la connexion du
+terminal. Une boîte à outils réunit seize outils réseau, sécurité et données, et l'état d'un serveur connecté s'affiche
+à la demande.
+
+État : version 0.1.0, pas encore publiée. Pas encore là : déverrouillage biométrique, certificats SSH, tunnels,
+historique local des commandes, FTP, RDP, VNC, Telnet et port série.
+
+- [Guide d'utilisation](docs/guide.md)
+- [Sécurité : protections, audit et limites](docs/securite.md)
 
 ## Commandes
 
@@ -150,3 +155,16 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
 - **Documents locaux.** L'éditeur de texte n'enregistre que dans un fichier choisi dans un dialogue du système.
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.
+
+## Installateurs
+
+`npm run package` construit celui du système courant. Pour un Mac qui marche sur les puces Apple et Intel :
+`npm run package -- --target universal-apple-darwin`. Le workflow GitHub « Installateurs » construit ceux de macOS, de
+Windows et de Linux. Ils restent attachés à l'exécution pendant 30 jours : rien n'est publié tout seul.
+
+Sans compte développeur Apple, l'application porte une signature locale (`signingIdentity: "-"`) : macOS demande un
+accord manuel à la première ouverture.
+
+## Licence
+
+[Apache 2.0](LICENSE).
