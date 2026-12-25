@@ -1,0 +1,117 @@
+<app-page heading="Tableau de bord">
+  @if (store.summary(); as summary) {
+    <div class="flex flex-col gap-5 p-5">
+      <dl class="m-0 grid grid-cols-3 gap-5 rounded-panel border border-line bg-group px-4 py-3">
+        @for (figure of figures(); track figure.label) {
+          <div class="flex flex-col-reverse">
+            <dt class="text-xs text-muted">{{ figure.label }}</dt>
+            <dd class="m-0 text-[26px] leading-tight font-semibold tabular-nums">
+              {{ figure.value }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (summary.serverCount === 0) {
+        <app-empty-state
+          [icon]="serverIcon"
+          heading="Aucun serveur enregistré"
+          text="Vos serveurs, vos favoris et vos dernières connexions s’afficheront ici."
+        >
+          <div class="mt-3 flex gap-2">
+            <button appButton kind="primary" type="button" (click)="actions.run('new-connection')">
+              Nouvelle connexion
+            </button>
+            <button appButton type="button" (click)="actions.run('import')">Importer…</button>
+          </div>
+        </app-empty-state>
+      } @else {
+        <div class="flex flex-wrap items-start gap-6">
+          <section class="min-w-[380px] flex-[1.75]" aria-labelledby="recent-title">
+            <h2 id="recent-title" class="mb-1.5 font-semibold">Dernières connexions</h2>
+            @if (summary.recent.length) {
+              <table class="w-full table-fixed border-collapse text-left">
+                <thead class="text-xs text-muted">
+                  <tr class="border-b border-line">
+                    <th scope="col" class="w-[34%] px-2 py-1.5 font-normal">Serveur</th>
+                    <th scope="col" class="px-2 py-1.5 font-normal">Dossier</th>
+                    <th scope="col" class="w-[21%] px-2 py-1.5 font-normal">État</th>
+                    <th scope="col" class="w-[23%] px-2 py-1.5 font-normal">Ouverte</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of summary.recent; track item.connection.id) {
+                    <tr class="h-(--row) mac:even:bg-group">
+                      <td class="px-2">
+                        <span class="flex items-center gap-2">
+                          <svg
+                            lucideServer
+                            [size]="15"
+                            class="shrink-0"
+                            [class]="color(item.connection.environment)"
+                          ></svg>
+                          <button
+                            type="button"
+                            class="truncate"
+                            (click)="library.connect([item.connection.id])"
+                          >
+                            {{ item.connection.name }}
+                          </button>
+                        </span>
+                      </td>
+                      <td class="truncate px-2 text-muted">{{ item.connection.folder ?? '–' }}</td>
+                      <td class="px-2">
+                        <span class="flex items-center gap-2">
+                          <span
+                            class="size-2 shrink-0 rounded-full"
+                            [class]="states[item.state].dot"
+                          ></span>
+                          <span class="truncate">{{ states[item.state].label }}</span>
+                        </span>
+                      </td>
+                      <td class="truncate px-2 text-muted">{{ time(item.startedAt) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="text-muted">Aucun serveur n’a encore été ouvert.</p>
+            }
+          </section>
+
+          <section class="min-w-[240px] flex-1" aria-labelledby="favorites-title">
+            <h2 id="favorites-title" class="mb-1.5 font-semibold">Favoris</h2>
+            @if (summary.favorites.length) {
+              <ul class="m-0 list-none rounded-panel border border-line bg-group px-3 py-0">
+                @for (item of summary.favorites; track item.id) {
+                  <li class="flex min-h-[46px] items-center gap-2.5 border-line not-last:border-b">
+                    <svg
+                      lucideStar
+                      [size]="16"
+                      class="shrink-0"
+                      [class]="color(item.environment)"
+                    ></svg>
+                    <span class="min-w-0">
+                      <button
+                        type="button"
+                        class="block max-w-full truncate"
+                        (click)="library.connect([item.id])"
+                      >
+                        {{ item.name }}
+                      </button>
+                      <span class="block truncate text-xs text-muted">{{ item.host }}</span>
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted">Aucun favori.</p>
+            }
+          </section>
+        </div>
+      }
+    </div>
+  } @else if (store.failure(); as failure) {
+    <app-failure [failure]="failure" (retry)="store.load()" />
+  }
+</app-page>

@@ -1,0 +1,91 @@
+@if (store.isMac()) {
+  <div data-tauri-drag-region class="mb-1.5 flex h-[34px] shrink-0 items-center justify-end pr-1.5">
+    <button
+      type="button"
+      class="flex h-7 w-8 items-center justify-center rounded-row text-muted hover:bg-hover"
+      aria-label="Masquer la barre latérale"
+      [title]="'Masquer la barre latérale (' + actions.keys('toggle-sidebar') + ')'"
+      (click)="actions.run('toggle-sidebar')"
+    >
+      <svg lucidePanelLeft [size]="17"></svg>
+    </button>
+  </div>
+}
+
+<div class="shrink-0 px-2 pb-1.5">
+  <button
+    type="button"
+    class="flex h-(--control-h) w-full items-center gap-2 rounded-control px-2.5 text-left text-muted not-mac:border not-mac:border-line not-mac:bg-field mac:bg-selected"
+    (click)="actions.run('search')"
+  >
+    <svg lucideSearch [size]="14"></svg>
+    <span class="flex-1">Rechercher</span>
+    <kbd class="font-sans text-xs">{{ actions.keys('search') }}</kbd>
+  </button>
+</div>
+
+<nav aria-label="Navigation" data-drag-scroll class="min-h-0 flex-1 overflow-y-auto px-2">
+  @for (section of library; track section.id) {
+    <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: section }" />
+  }
+  <div
+    class="mt-2 flex h-6 items-center rounded-row pr-1 pl-2"
+    data-drop-folder=""
+    [class.bg-selected]="drag.target() && !drag.target()?.folderId"
+  >
+    <h2 class="flex-1 text-xs font-semibold text-muted">Dossiers</h2>
+    <button
+      type="button"
+      class="flex size-5 items-center justify-center rounded-row text-muted hover:bg-hover"
+      aria-label="Nouveau dossier"
+      title="Nouveau dossier"
+      (click)="actions.run('new-folder')"
+    >
+      <svg lucidePlus [size]="14"></svg>
+    </button>
+  </div>
+  <app-folder-tree />
+  <h2 class="px-2 pt-3 pb-1 text-xs font-semibold text-muted">Outils</h2>
+  @for (section of tools; track section.id) {
+    <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: section }" />
+  }
+</nav>
+
+<div class="shrink-0 p-2">
+  @if (store.isMac()) {
+    <div class="flex h-7 items-center gap-2 pl-1.5">
+      <app-logo />
+      <span class="flex-1 font-semibold">Vortex</span>
+      <a
+        [routerLink]="settings.path"
+        routerLinkActive="bg-selected"
+        class="flex h-7 w-8 items-center justify-center rounded-row text-muted hover:bg-hover"
+        [attr.aria-label]="settings.label"
+        [title]="settings.label + ' (' + actions.keys('settings') + ')'"
+      >
+        <svg [lucideIcon]="settings.icon" [size]="16"></svg>
+      </a>
+    </div>
+  } @else {
+    <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: settings }" />
+  }
+</div>
+
+<ng-template #link let-section>
+  <a
+    [routerLink]="section.path"
+    routerLinkActive="active bg-selected"
+    [routerLinkActiveOptions]="{ exact: section.path === '/' }"
+    ariaCurrentWhenActive="page"
+    class="group relative flex h-(--row) items-center gap-3 rounded-row px-3 no-underline hover:bg-hover mac:gap-2 mac:px-2"
+  >
+    <span
+      class="absolute top-2 bottom-2 left-0 hidden w-[3px] rounded-full bg-accent-ink not-mac:group-[.active]:block"
+    ></span>
+    <svg [lucideIcon]="section.icon" [size]="16" class="shrink-0 mac:text-accent-ink"></svg>
+    <span class="flex-1 truncate">{{ section.label }}</span>
+    @if (counts()[section.id]; as count) {
+      <span class="text-xs text-muted tabular-nums">{{ count }}</span>
+    }
+  </a>
+</ng-template>

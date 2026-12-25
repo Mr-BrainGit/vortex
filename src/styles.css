@@ -1,0 +1,334 @@
+@import 'tailwindcss';
+@import '@xterm/xterm/css/xterm.css' layer(components);
+
+/*
+ * Design system de Vortex.
+ * `data-platform` choisit les conventions (macos, windows, linux) et `data-theme` les couleurs.
+ * --accent et --on-accent sont recalculés depuis l'accent du système (core/appearance).
+ */
+@custom-variant dark (&:where([data-theme='dark'] *));
+@custom-variant mac (&:where([data-platform='macos'] *));
+@custom-variant win (&:where([data-platform='windows'] *));
+@custom-variant not-mac (&:where(:not([data-platform='macos'] *)));
+
+@theme inline {
+  --color-*: initial;
+  --color-surface: var(--surface);
+  --color-group: var(--group);
+  --color-control: var(--control);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-dev: var(--dev);
+  --color-personal: var(--personal);
+  --color-popover: var(--popover);
+  --color-transparent: transparent;
+  --radius-control: var(--r-control);
+  --radius-row: var(--r-row);
+  --radius-panel: var(--r-panel);
+  --radius-dialog: var(--r-dialog);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+:root {
+  --sans: system-ui, 'Cantarell', 'Ubuntu', 'Noto Sans', sans-serif;
+  --mono: ui-monospace, 'DejaVu Sans Mono', monospace;
+  --text-body: 14px;
+  --row: 32px;
+  --control-h: 32px;
+  --header-h: 60px;
+  --r-control: 6px;
+  --r-row: 5px;
+  --r-panel: 8px;
+  --r-dialog: 10px;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --surface: #f9f9f9;
+  --chrome: #eff2f6;
+  /* Fond le plus défavorable sur lequel l'accent sert de texte ou d'icône. */
+  --accent-floor: #eff2f6;
+  --group: #ffffff;
+  --control: #ffffff;
+  --field: #ffffff;
+  --line: #e1e1e1;
+  --ink: #1a1a1a;
+  --muted: #5d5d5d;
+  --hover: rgb(0 0 0 / 0.045);
+  --selected: rgb(0 0 0 / 0.075);
+  --accent: #005fb8;
+  --on-accent: #ffffff;
+  --accent-ink: #005fb8;
+  --ok: #0f6a0f;
+  --warn: #855a00;
+  --danger: #c42b1c;
+  --dev: #0f6b7c;
+  --personal: #7645ae;
+  --popover: #fcfcfc;
+  --edge: rgb(0 0 0 / 0.18);
+  --shade: rgb(0 0 0 / 0.25);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #272727;
+  --chrome: #202020;
+  --accent-floor: #373737;
+  --group: #2f2f2f;
+  --control: #373737;
+  --field: #2d2d2d;
+  --line: #3b3b3b;
+  --ink: #ffffff;
+  --muted: #c5c5c5;
+  --hover: rgb(255 255 255 / 0.05);
+  --selected: rgb(255 255 255 / 0.085);
+  --accent: #60cdff;
+  --on-accent: #000000;
+  --accent-ink: #60cdff;
+  --ok: #6ccb5f;
+  --warn: #fce100;
+  --danger: #ff99a4;
+  --dev: #5cc3d6;
+  --personal: #c9a6f0;
+  --popover: #2c2c2c;
+  --edge: rgb(255 255 255 / 0.16);
+  --shade: rgb(0 0 0 / 0.4);
+}
+
+[data-platform='windows'] {
+  --sans: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+  --r-control: 4px;
+  --r-row: 4px;
+  --r-panel: 6px;
+  --r-dialog: 8px;
+}
+
+[data-platform='macos'] {
+  --sans: -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --text-body: 13px;
+  --row: 26px;
+  --control-h: 28px;
+  --header-h: 52px;
+  --r-control: 14px;
+  --r-row: 7px;
+  --r-panel: 11px;
+  --r-dialog: 20px;
+}
+
+[data-platform='macos'][data-theme='light'] {
+  --sidebar: rgb(240 241 245 / 0.6);
+  --accent-floor: #e6e7ec;
+  --surface: #ffffff;
+  --group: #f5f5f7;
+  --control: #ededf0;
+  --line: #dcdce0;
+  --ink: #1d1d1f;
+  --muted: #55555b;
+  --selected: rgb(0 0 0 / 0.09);
+  --accent: #0a66d0;
+  --accent-ink: #0a5fc2;
+  --ok: #1b7a3a;
+  --warn: #8a5a00;
+  --danger: #c4302a;
+}
+
+[data-platform='macos'][data-theme='dark'] {
+  --sidebar: rgb(40 40 45 / 0.72);
+  --accent-floor: #3c3c41;
+  --surface: #1e1e20;
+  --group: #2a2a2d;
+  --control: #37373c;
+  --field: #19191b;
+  --line: #38383c;
+  --ink: #f2f2f4;
+  --muted: #bdbdc4;
+  --selected: rgb(255 255 255 / 0.1);
+  --accent: #0a6fe0;
+  --on-accent: #ffffff;
+  --accent-ink: #6cb2ff;
+  --ok: #4fcb74;
+  --warn: #f5b94a;
+  --danger: #ff7a72;
+  --popover: #303035;
+}
+
+@layer base {
+  html,
+  body,
+  app-root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: transparent;
+    color: var(--ink);
+    font: 400 var(--text-body) / 1.4 var(--sans);
+    /* Une interface de bureau ne se sélectionne pas comme une page. */
+    cursor: default;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  app-root {
+    display: block;
+  }
+
+  a,
+  button,
+  select,
+  [role='option'] {
+    cursor: default;
+    -webkit-user-drag: none;
+  }
+
+  input,
+  textarea,
+  .selectable {
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+
+  /* Teinte presque opaque : Mica transparaît sous Windows 11, et Windows 10, qui ne l'a pas, reste lisible. */
+  .chrome {
+    background: color-mix(in srgb, var(--chrome) 88%, transparent);
+  }
+
+  .chrome.opaque {
+    background: var(--chrome);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -1px;
+  }
+}
+
+@layer components {
+  /* Groupe de réglages : une ligne par champ, le nom à gauche et la valeur à droite. */
+  .form-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+
+  .form-group {
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--group);
+  }
+
+  .form-row {
+    display: flex;
+    min-height: calc(var(--control-h) + 6px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .form-row:not(:last-child) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .form-row > label {
+    flex-shrink: 0;
+  }
+
+  .form-row input:not([type='checkbox'], [type='radio']),
+  .form-row textarea,
+  .form-row select,
+  .form-field {
+    min-width: 0;
+    height: var(--control-h);
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: min(var(--r-control), 7px);
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .form-row input:not([type='checkbox'], [type='radio']),
+  .form-row textarea {
+    flex: 0 1 230px;
+  }
+
+  /* Le dessin par défaut de WebKit jure avec une bordure : la flèche est tracée ici. */
+  .form-row select {
+    max-width: 230px;
+    padding-right: 26px;
+    background:
+      linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 13px center / 5px 5px
+        no-repeat,
+      linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 8px center / 5px 5px
+        no-repeat,
+      var(--field);
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+
+  .form-row textarea {
+    height: auto;
+    margin: 6px 0;
+    padding: 5px 10px;
+    resize: none;
+  }
+
+  .form-row input[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  /* Une attente courte ne fait pas clignoter l'écran. */
+  .appear-late {
+    animation: appear 0.15s 0.3s backwards;
+  }
+
+  .form-hint {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

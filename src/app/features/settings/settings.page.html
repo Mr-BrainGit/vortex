@@ -1,0 +1,192 @@
+<app-page heading="Réglages">
+  @if (store.settings(); as settings) {
+    <div class="mx-auto flex max-w-[640px] flex-col gap-6 p-5">
+      <section aria-labelledby="appearance-title">
+        <h2 id="appearance-title" class="mb-1.5 font-semibold">Apparence</h2>
+        <div class="rounded-panel border border-line bg-group px-3.5">
+          <div class="flex min-h-11 items-center justify-between gap-4">
+            <span>Thème</span>
+            <app-segmented
+              label="Thème"
+              [choices]="themes"
+              [value]="settings.theme"
+              (picked)="setTheme($event)"
+            />
+          </div>
+        </div>
+        <p class="mt-1.5 text-xs text-muted">
+          La couleur d’accent est celle choisie dans les réglages du système.
+        </p>
+      </section>
+
+      <section aria-labelledby="terminal-title">
+        <h2 id="terminal-title" class="form-title">Terminal</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="terminal-font">Police</label>
+            <input
+              #font
+              id="terminal-font"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="80"
+              placeholder="Celle du système"
+              [value]="settings.terminalFont"
+              (change)="store.updateSettings({ terminalFont: font.value.trim() })"
+            />
+          </div>
+          @for (field of numbers; track field.key) {
+            <div class="form-row">
+              <label [for]="field.key">{{ field.label }}</label>
+              <input
+                #number
+                type="number"
+                required
+                step="1"
+                class="flex-[0_0_90px]! text-right tabular-nums"
+                [id]="field.key"
+                [min]="field.min"
+                [max]="field.max"
+                [value]="settings[field.key]"
+                (change)="setNumber(field.key, number)"
+              />
+            </div>
+          }
+          <div class="form-row">
+            <label for="terminal-theme">Couleurs</label>
+            <app-select
+              fieldId="terminal-theme"
+              [choices]="palettes"
+              [value]="settings.terminalTheme"
+              (picked)="store.updateSettings({ terminalTheme: $event ?? 'vortex' })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="terminal-renderer">Affichage</label>
+            <app-select
+              fieldId="terminal-renderer"
+              [choices]="renderers"
+              [value]="settings.terminalRenderer"
+              (picked)="store.updateSettings({ terminalRenderer: $event ?? 'auto' })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="terminal-colors">Colorer les commandes et les fichiers</label>
+            <input
+              #colors
+              id="terminal-colors"
+              type="checkbox"
+              aria-describedby="terminal-colors-hint"
+              [checked]="settings.terminalColors"
+              (change)="store.updateSettings({ terminalColors: colors.checked })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="auto-reconnect">Reconnecter après une coupure</label>
+            <input
+              #reconnect
+              id="auto-reconnect"
+              type="checkbox"
+              [checked]="settings.autoReconnect"
+              (change)="store.updateSettings({ autoReconnect: reconnect.checked })"
+            />
+          </div>
+        </div>
+        <p id="terminal-colors-hint" class="form-hint">
+          Les couleurs s’ajoutent à chaque nouvelle session, sans modifier de fichier sur vos
+          serveurs. Un shell qui a déjà les siennes les garde.
+        </p>
+        <p class="form-hint">
+          Si le texte s’affiche mal ou lentement, choisissez l’affichage « Compatible ».
+        </p>
+      </section>
+
+      <section aria-labelledby="vault-title">
+        <h2 id="vault-title" class="form-title">Coffre</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="vault-lock">Verrouiller après inactivité</label>
+            <app-select
+              fieldId="vault-lock"
+              [choices]="lockDelays"
+              [value]="settings.vaultLockMinutes"
+              (picked)="store.updateSettings({ vaultLockMinutes: $event ?? 10 })"
+            />
+          </div>
+          <div class="form-row">
+            <label for="vault-clipboard">Effacer un secret copié après</label>
+            <app-select
+              fieldId="vault-clipboard"
+              [choices]="clipboardDelays"
+              [value]="settings.clipboardSeconds"
+              (picked)="store.updateSettings({ clipboardSeconds: $event ?? 30 })"
+            />
+          </div>
+        </div>
+        <p class="form-hint">
+          Un gestionnaire d’historique du presse-papiers installé sur votre ordinateur peut garder
+          une copie, même si Vortex lui demande de ne pas le faire.
+        </p>
+      </section>
+
+      <section aria-labelledby="logs-title">
+        <h2 id="logs-title" class="form-title">Journaux</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="log-level">Niveau de détail</label>
+            <select id="log-level" (change)="setLevel($event)">
+              @for (level of levels; track level.value) {
+                <option [value]="level.value" [selected]="settings.logLevel === level.value">
+                  {{ level.label }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="log-retention">Conservation, en jours</label>
+            <input
+              id="log-retention"
+              type="number"
+              min="1"
+              max="90"
+              step="1"
+              required
+              class="flex-[0_0_90px]! text-right tabular-nums"
+              [value]="settings.logRetentionDays"
+              (change)="setRetention($event)"
+            />
+          </div>
+        </div>
+        <p class="mt-1.5 text-xs text-muted">
+          Les journaux restent sur cet ordinateur et ne contiennent ni secret, ni adresse, ni nom
+          d’utilisateur. La durée de conservation s’applique au prochain démarrage.
+        </p>
+      </section>
+
+      @if (store.info(); as info) {
+        <section aria-labelledby="about-title">
+          <h2 id="about-title" class="mb-1.5 font-semibold">Emplacements</h2>
+          <dl class="m-0 rounded-panel border border-line bg-group px-3.5">
+            @for (
+              item of [
+                { label: 'Version', value: info.version },
+                { label: 'Données', value: info.dataDir },
+                { label: 'Journaux', value: info.logDir },
+              ];
+              track item.label
+            ) {
+              <div
+                class="flex min-h-11 items-center justify-between gap-6 border-line not-last:border-b"
+              >
+                <dt>{{ item.label }}</dt>
+                <dd class="selectable m-0 text-right font-mono text-xs break-all text-muted">
+                  {{ item.value }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    </div>
+  }
+</app-page>
