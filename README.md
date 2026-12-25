@@ -1,0 +1,131 @@
+# Vortex
+
+Client SSH de bureau pour macOS, Windows et Linux. Tauri 2 et Rust pour le cœur, Angular 22 pour l'interface.
+
+État : phase 6 (fichiers). On ouvre de vraies sessions SSH, en onglets et en panneaux, avec vérification des clés
+d'hôte, bastions, reconnexion, envoi groupé et espaces de travail. Les mots de passe et les clés se gardent dans un
+coffre chiffré, qui sert à la connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur s'ouvrent dans un
+onglet, par la connexion du terminal : échanges dans les deux sens, dépôt depuis le Finder, édition, droits.
+Pas encore là : supervision (phase 7), déverrouillage biométrique, certificats SSH, tunnels
+et historique local des commandes.
+
+## Commandes
+
+| Commande              | Effet                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`         | Lance l'application avec rechargement à chaud                                      |
+| `npm run package`     | Construit l'installateur du système courant                                        |
+| `npm test`            | Tests unitaires de l'interface                                                     |
+| `npm run test:ui`     | Tests d'interface dans Chromium, avec un cœur simulé                               |
+| `npm run test:rust`   | Tests du cœur, et régénération des types TypeScript                                |
+| `npm run lint`        | ESLint et Clippy                                                                   |
+| `scripts/test-ssh.sh` | Mot de passe, coffre, sudo et couleurs, sur un serveur OpenSSH jetable dans Docker |
+
+Prérequis : Node 26, Rust 1.100 et les [dépendances système de Tauri](https://v2.tauri.app/start/prerequisites/).
+Le serveur de développement utilise le port 14200.
+
+## Organisation
+
+```
+src/app/
+  core/       état, actions, apparence, erreurs, dialogue avec Rust (ipc, window)
+  shared/     composants communs du design system
+  shell/      cadre de fenêtre, barre latérale, recherche
+  features/   un dossier par fonctionnalité, chargé à la demande
+src-tauri/
+  migrations/ schéma SQLite, un fichier numéroté par évolution
+  src/        commands (frontière), storage (base), import (SSH, MobaXterm, Vortex),
+              network (test d'accès), ssh (protocole), sessions (cycle de vie),
+              sftp (fichiers et transferts),
+              vault (coffre, sans dépendance à l'interface), system (menu, accent, journaux)
+e2e/          tests d'interface et cœur simulé, jamais inclus dans l'application
+```
+
+Les dépendances vont dans un seul sens : `shell`, puis `features`, `shared` et `core`. Une fonctionnalité
+n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/window` appellent Tauri.
+
+## Décisions techniques
+
+- **Types générés.** `src/app/core/ipc/bindings` vient de Rust (ts-rs). Ne pas le modifier à la main.
+- **Droits minimaux.** Une permission Tauri par commande, déclarée dans `src-tauri/capabilities/main.json`.
+  Ajouter une commande demande de l'inscrire aussi dans `src-tauri/build.rs`.
+- **CSP stricte.** Aucun script intégré ni contenu distant. Seuls les styles intégrés sont permis, car Angular
+  injecte les styles de ses composants. `inlineCritical` est coupé pour la même raison.
+- **Base locale.** Dossier et fichiers lisibles par leur seul propriétaire. Chaque migration est une transaction,
+  précédée d'une copie de la base. Une base plus récente que l'application est refusée, jamais modifiée.
+- **Aucun secret en clair.** En base, seul le contenu des secrets est chiffré. Leur nom, leur catégorie et leur
+  utilisateur restent lisibles, comme ceux des connexions.
+- **Chiffrement du coffre.** Une clé tirée au hasard chiffre les secrets (AES-256-GCM, une clé dérivée par version,
+  identifiant authentifié). Elle est elle-même chiffrée par le mot de passe maître (Argon2id, au moins 64 Mio et
+  3 passes, réglé sur la machine à la création) et, si on la crée, par une clé de secours. Sans l'un des deux,
+  le contenu est perdu : c'est voulu.
+- **Verrouillage.** La clé est effacée de la mémoire. Les sessions ouvertes continuent, les nouvelles attendent.
+- **Un secret passe par l'interface seulement si on demande à le voir ou à le modifier.** Connexion, copie et sudo
+  se font dans Rust. Le presse-papiers est vidé après le délai choisi, s'il contient encore le secret.
+- **sudo.** Rust reconnaît la question quand la sortie du terminal s'arrête sur une demande de mot de passe
+  (`ssh/prompts.rs`), et l'interface propose un secret. Rien ne part sans un geste, car un programme distant peut
+  imiter `sudo`. L'envoi porte le numéro de la question : si elle n'est plus affichée, il est refusé.
+- **Mot de passe refusé.** Un secret du coffre n'est essayé qu'une fois par connexion, pour ne pas bloquer le compte.
+  Une réponse n'est enregistrée qu'une fois acceptée par le serveur.
+- **Autres coffres.** Les sessions ne connaissent que le trait `SecretSource`. Bitwarden ou HashiCorp Vault
+  s'ajouteraient derrière lui.
+- **Pas de Touch ID.** macOS réserve la partie nécessaire du trousseau aux applications signées par une équipe Apple.
+- **Dépendances de la phase 5.** `aes-gcm`, `argon2`, `hkdf`, `sha2` (RustCrypto), `getrandom`, `bip39` (liste de mots)
+  et `arboard` (presse-papiers), sous licences MIT, Apache-2.0 ou CC0.
+- **Journaux.** Ni secret, ni adresse, ni nom d'utilisateur. Niveau et durée de conservation réglables.
+- **Accent du système.** Il est ajusté pour garder un contraste d'au moins 4,5:1 (`core/appearance/color.ts`).
+- **Raccourcis.** Hors Mac, Ctrl+lettre est réservé au terminal. Vortex ajoute Maj.
+- **Barre de titre Windows.** Elle est dessinée par Vortex. Le menu d'ancrage de Windows 11, au survol du bouton
+  Agrandir, n'est donc pas disponible. Pour revenir à la barre standard : `decorations: true` dans
+  `src-tauri/tauri.windows.conf.json`.
+- **Lecture de `~/.ssh/config`.** Vortex a son propre lecteur : `ssh -G` peut exécuter les commandes d'un bloc
+  `Match exec`. Ces blocs sont ignorés et signalés dans l'aperçu.
+- **Import MobaXterm.** Le format n'est pas publié. La lecture suit une
+  [description communautaire](https://gist.github.com/Ruzgfpegk/ab597838e4abbe8de30d7224afd062ea). Seules les
+  sessions SSH sont reprises, sans aucun mot de passe.
+- **Fichiers choisis par Rust.** Pour un import ou un export, l'interface ne transmet jamais de chemin.
+- **Fichiers de cet ordinateur.** Depuis la phase 6, l'interface peut lister les dossiers locaux et demander une copie
+  par chemin. Elle ne lit jamais un contenu local, et le dossier de données de Vortex lui est refusé.
+- **SFTP sur la connexion ouverte.** Le canal passe par la session SSH du terminal : ni nouvelle identification, ni
+  nouvelle vérification de clé. Fermer le terminal ne coupe pas l'onglet de fichiers.
+- **Transferts.** Trois à la fois, quatre fichiers chacun. Un fichier s'écrit sous un nom provisoire (`.….vortex`) puis
+  est renommé : une coupure ne laisse pas de fichier tronqué. Il est réécrit sur place seulement si c'est un lien, s'il
+  appartient à un autre compte ou si le dossier est protégé. Une reprise ne recopie pas ce qui est arrivé, mais un
+  fichier interrompu repart de zéro.
+- **Noms reçus d'un serveur.** Un serveur peut annoncer un fichier `../../.zshrc` : chaque nom est vérifié pour la
+  machine d'arrivée (`sftp/names.rs`). Les accents décomposés par macOS sont recomposés à l'envoi.
+- **Suppression à distance.** Définitive, toujours confirmée. Elle ne suit jamais un lien.
+- **Éditeur.** Texte UTF-8, 2 Mo au plus. Si le fichier a changé entre-temps, l'enregistrement demande un accord.
+- **Pas de glisser vers le Finder.** Tauri ne le permet pas sans greffon : on télécharge, ou on glisse vers le panneau
+  de gauche.
+- **Dépendances de la phase 6.** `russh-sftp` (Apache-2.0), `futures-util` et `unicode-normalization` (MIT ou
+  Apache-2.0), CodeMirror 6 (MIT), chargé à l'ouverture du premier fichier.
+- **Bastions.** Une boucle est refusée, comme la suppression d'un bastion encore utilisé : la connexion
+  partirait sinon en direct sans prévenir.
+- **Glisser-déposer au pointeur.** Celui du navigateur gênerait, sous Windows, le dépôt de fichiers prévu pour SFTP.
+- **Dépendances de la phase 3.** `@angular/cdk` (liste virtuelle), `uuid`, et les greffons officiels Tauri `dialog`
+  et `clipboard-manager`, ce dernier limité à l'écriture. Toutes sous licence MIT ou Apache-2.0.
+- **SSH par `russh`.** Bibliothèque Rust, sans programme externe ni ligne de commande à échapper. `Cargo.toml` n'active
+  que `ring` pour la cryptographie. Un panneau divisé partage le lien et l'identification du premier.
+- **Clés d'hôte.** Une clé inconnue est montrée avant tout envoi. Une clé changée bloque la connexion ; la remplacer
+  est une action séparée et confirmée. Chaque bastion est vérifié pour lui-même. `~/.ssh/known_hosts` est lu, jamais
+  écrit. Aucun réglage ne coupe cette vérification.
+- **Algorithmes anciens.** Refusés, sauf pour une connexion où on les autorise, avec un avertissement.
+- **Secrets de session.** Hors du coffre, ils servent une fois, puis sont effacés de la mémoire de Rust.
+- **Débit du terminal.** L'interface accuse réception de ce qu'elle a affiché. Au-delà d'une limite, Rust cesse de
+  lire le serveur : une sortie sans fin ne remplit pas la mémoire et Ctrl+C reste immédiat.
+- **Terminaux gardés en vie.** Le cadre les conserve dans la page quand on change d'écran. WebGL n'est actif que pour
+  les panneaux visibles, et jamais par défaut sous Linux. Sinon, xterm.js dessine avec le DOM.
+- **Collage.** Si le programme distant ne reconnaît pas le collage en bloc, toute ligne qui s'exécuterait aussitôt
+  est montrée et confirmée. Les caractères d'échappement sont retirés.
+- **Couleurs du shell.** Si le réglage est actif, Vortex tape une ligne de réglages dans le shell qui s'ouvre et
+  cache son écho (`ssh/colors.rs`). Aucun fichier n'est écrit sur le serveur. Seuls bash, zsh et sh sont concernés,
+  sur OpenSSH, et ce que l'utilisateur a déjà réglé est respecté. Avec zsh, la ligne peut entrer dans l'historique
+  si `HIST_IGNORE_SPACE` n'est pas actif.
+- **Commande en cours.** Le shell signale la fin de son invite (`OSC 133;B`), et l'interface colore ce qui suit
+  (`command-highlight.ts`). C'est un affichage local : rien n'est envoyé, et une commande inconnue n'est pas signalée.
+- **Terminal toujours sombre.** Il ne suit pas le thème de l'application.
+- **Prototype gelé.** `core/harden.ts` remplace l'option `freezePrototype` de Tauri, qui empêche xterm.js de se charger.
+- **Dépendances de la phase 4.** `@xterm/xterm` et ses modules, `russh`, `tokio`, `zeroize`, `encoding_rs`, `hmac`, `sha1`
+  (lecture des noms hachés de `known_hosts`) et `data-encoding`, sous licences MIT, Apache-2.0 ou BSD. Sous Linux, `zvariant` et `zbus_names`,
+  tirés par le greffon officiel `single-instance`, sont signalés comme non maintenus (RUSTSEC-2026-0370 à 0372), sans faille connue.

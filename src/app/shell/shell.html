@@ -1,0 +1,115 @@
+@if (store.isMac()) {
+  <div class="flex h-full">
+    @if (!sidebar.collapsed()) {
+      <aside
+        aria-label="Barre latérale"
+        class="relative my-2 ml-2 shrink-0 rounded-[16px] border border-[var(--edge)] bg-(--sidebar)"
+        [style.width.px]="sidebar.width()"
+      >
+        <app-sidebar />
+        <app-sidebar-resizer />
+      </aside>
+    }
+    <main
+      class="relative min-w-0 flex-1 bg-surface"
+      [class.ml-2]="!sidebar.collapsed()"
+      [style.--header-inset]="sidebar.collapsed() ? (fullscreen() ? '56px' : '132px') : '20px'"
+    >
+      @if (sidebar.collapsed()) {
+        <button
+          type="button"
+          class="absolute top-3 flex h-7 w-8 items-center justify-center rounded-row text-muted hover:bg-hover"
+          [style.left.px]="fullscreen() ? 14 : 88"
+          aria-label="Afficher la barre latérale"
+          [title]="'Afficher la barre latérale (' + actions.keys('toggle-sidebar') + ')'"
+          (click)="actions.run('toggle-sidebar')"
+        >
+          <svg lucidePanelLeft [size]="17"></svg>
+        </button>
+      }
+      <ng-container [ngTemplateOutlet]="screen" />
+    </main>
+  </div>
+} @else {
+  <div class="chrome flex h-full flex-col" [class.opaque]="store.platform() !== 'windows'">
+    <div data-tauri-drag-region class="flex h-10 shrink-0 items-center">
+      <button
+        type="button"
+        class="mx-1 flex h-8 w-10 items-center justify-center rounded-row hover:bg-hover"
+        [attr.aria-label]="
+          sidebar.collapsed() ? 'Déplier la barre latérale' : 'Replier la barre latérale'
+        "
+        [attr.aria-expanded]="!sidebar.collapsed()"
+        [title]="'Barre latérale (' + actions.keys('toggle-sidebar') + ')'"
+        (click)="actions.run('toggle-sidebar')"
+      >
+        <svg lucideMenu [size]="17"></svg>
+      </button>
+      <div
+        class="pointer-events-none flex shrink-0 items-center gap-2 text-xs"
+        [style.width.px]="sidebar.collapsed() ? null : sidebar.width() - 48"
+      >
+        <app-logo [size]="18" />Vortex
+      </div>
+      @if (sessions.tabs().length) {
+        <app-session-tabs class="ml-2 self-end h-8.5" />
+      }
+      <div data-tauri-drag-region class="h-full min-w-8 flex-1"></div>
+      @if (store.platform() === 'windows') {
+        <app-window-controls [maximized]="maximized()" />
+      }
+    </div>
+    <div class="flex min-h-0 flex-1">
+      <aside aria-label="Barre latérale" class="relative shrink-0">
+        @if (sidebar.collapsed()) {
+          <app-sidebar-rail />
+        } @else {
+          <app-sidebar [style.width.px]="sidebar.width()" />
+          <app-sidebar-resizer />
+        }
+      </aside>
+      <main
+        class="min-w-0 flex-1 overflow-hidden rounded-tl-panel border-t border-l border-line bg-surface"
+      >
+        <ng-container [ngTemplateOutlet]="screen" />
+      </main>
+    </div>
+  </div>
+}
+<app-command-palette />
+<app-editor-host />
+<app-drag-ghost />
+
+<ng-template #screen>
+  <!-- Les terminaux restent dans la page, même quand un autre écran est affiché. -->
+  @defer (when sessions.tabs().length) {
+    <app-terminal-area
+      [class.hidden]="!sessions.visible()"
+      [filesPane]="filesPane"
+      [filesToolbar]="filesToolbar"
+    />
+  }
+  <div class="h-full" [class.hidden]="sessions.visible()"><router-outlet /></div>
+</ng-template>
+<ng-template #filesPane let-pane let-visible="visible" let-focused="focused">
+  @defer (on immediate) {
+    <app-files-pane
+      class="absolute inset-0"
+      [pane]="pane"
+      [visible]="visible"
+      [focused]="focused"
+    />
+  }
+</ng-template>
+<ng-template #filesToolbar let-pane>
+  @defer (on immediate) {
+    <app-files-toolbar [pane]="pane" />
+  }
+</ng-template>
+<ng-template #tabs>
+  @if (sessions.tabs().length) {
+    <div class="shrink-0 px-3 pb-2">
+      <app-session-tabs class="h-7 rounded-control bg-control p-0.5" />
+    </div>
+  }
+</ng-template>
