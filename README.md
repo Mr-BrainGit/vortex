@@ -8,7 +8,7 @@ connexion et répond à `sudo` d'un clic. Les fichiers d'un serveur s'ouvrent da
 terminal. Une boîte à outils réunit seize outils réseau, sécurité et données, et l'état d'un serveur connecté s'affiche
 à la demande.
 
-État : [version 0.2.0](https://github.com/Mr-BrainGit/vortex/releases), avec RDP, VNC, FTP, FTPS, Telnet et le port série. Pas encore là :
+État : [version 0.2.1](https://github.com/Mr-BrainGit/vortex/releases), avec RDP, VNC, FTP, FTPS, Telnet et le port série. Pas encore là :
 déverrouillage biométrique, certificats SSH, tunnels et historique local des commandes.
 
 - [Guide d'utilisation](docs/guide.md)
