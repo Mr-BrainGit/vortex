@@ -58,6 +58,7 @@ fn of_mac(name: &str) -> Option<u32> {
 }
 
 /// Réponse de `setxkbmap -query`, ou fichier `/etc/default/keyboard`. Seule la première disposition compte.
+#[cfg(any(not(windows), test))]
 fn of_xkb(text: &str) -> Option<u32> {
     let value = |names: [&str; 2]| {
         text.lines().find_map(|line| {
