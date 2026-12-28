@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel, InvokeBody, InvokeResponseBody};
 use tauri::{AppHandle, Manager, State};
 use ts_rs::TS;
@@ -10,12 +10,25 @@ use crate::monitor::{self, Metrics, MonitorCommands};
 use crate::plain::serial::{self, SerialPort};
 use crate::sessions::{Purpose, Request};
 use crate::ssh::dialogue::{Answer, SessionEvent, Sink};
-use crate::ssh::{Context, Size};
+use crate::ssh::{Context, Share, Size};
 use crate::state::AppState;
 use crate::storage::{ConnectionDraft, SessionRecord};
+use crate::system::clipboard::Found;
 
 /// Une saisie plus longue vient d'un collage : l'interface la découpe.
 const MAX_INPUT: usize = 1024 * 1024;
+
+/// Ce que le presse-papiers d'ici donne à un bureau distant.
+#[derive(Debug, Clone, Copy, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ClipboardOffer {
+    Off,
+    Text,
+    /// Un mot de passe ne part que par le bouton.
+    Withheld,
+    Nothing,
+}
 
 /// Dimensions du terminal, en caractères.
 #[derive(Debug, Clone, Copy, Deserialize, TS)]
@@ -106,6 +119,22 @@ pub fn screen_send(state: State<'_, AppState>, request: tauri::ipc::Request<'_>)
         return Err(AppError::invalid("Ce texte est trop long pour être envoyé d'un coup."));
     }
     state.sessions.send(id, bytes.clone())
+}
+
+/// Un bureau RDP prend ou perd le clavier. Le presse-papiers n'est lu que dans le premier cas.
+#[tauri::command(async)]
+pub fn screen_clipboard(state: State<'_, AppState>, id: String, active: bool) -> AppResult<ClipboardOffer> {
+    if !active || !state.database()?.settings()?.share_clipboard {
+        state.sessions.share(&id, Share::Off)?;
+        return Ok(ClipboardOffer::Off);
+    }
+    let (text, offer) = match state.clipboard.read() {
+        Found::Text(text) => (Some(text), ClipboardOffer::Text),
+        Found::Withheld => (None, ClipboardOffer::Withheld),
+        Found::Nothing => (None, ClipboardOffer::Nothing),
+    };
+    state.sessions.share(&id, Share::On(text))?;
+    Ok(offer)
 }
 
 /// Essaie une connexion en cours de saisie, identification comprise, sans ouvrir de terminal.

@@ -1,6 +1,8 @@
 //! Bureau à distance contre de vrais serveurs : `scripts/test-rdp.sh` lance xrdp et FreeRDP.
 
 use super::*;
+use crate::ssh::Share;
+use crate::ssh::dialogue::ClipboardState;
 use crate::storage::Protocol;
 
 const NEXT: [u8; 10] = [3, 1, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -12,6 +14,8 @@ struct Viewer {
     size: (usize, usize),
     pixels: Vec<u8>,
     copied: Vec<String>,
+    /// Le dernier texte copié là-bas doit rejoindre le presse-papiers d'ici.
+    shared: bool,
 }
 
 impl Viewer {
@@ -87,7 +91,13 @@ impl Viewer {
                         self.send(&NEXT);
                     }
                 }
-                Ok(Some(Seen::Event(SessionEvent::Copied { text }))) => self.copied.push(text),
+                Ok(Some(Seen::Event(SessionEvent::Copied { text, shared }))) => {
+                    self.copied.push(text);
+                    self.shared = shared;
+                }
+                Ok(Some(Seen::Event(SessionEvent::Clipboard { state }))) => {
+                    assert!(matches!(state, ClipboardState::Ready | ClipboardState::Taken));
+                }
                 Ok(Some(Seen::Event(event))) => panic!("attendait {what}, reçu {event:?}"),
                 _ => {
                     self.save(&format!("echec-{}", self.size.0));
@@ -150,8 +160,14 @@ async fn open(desk: &Desk, port: u16, jump: Option<String>, passwords: &[&str]) 
     assert!(info.encrypted);
     assert_eq!(info.via.len(), usize::from(through));
     desk.sessions.send("r", vec![1]).unwrap();
-    let mut viewer =
-        Viewer { screen, bytes: Vec::new(), size: (0, 0), pixels: Vec::new(), copied: Vec::new() };
+    let mut viewer = Viewer {
+        screen,
+        bytes: Vec::new(),
+        size: (0, 0),
+        pixels: Vec::new(),
+        copied: Vec::new(),
+        shared: false,
+    };
     while viewer.bytes.len() < 24 {
         let Some(Seen::Output(bytes)) = viewer.screen.seen.recv().await else { panic!("pas d'accueil") };
         viewer.screen.sessions.acknowledge("r", bytes.len());
@@ -188,6 +204,25 @@ async fn un_vrai_serveur_rdp_avec_tls() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     viewer.line("colle");
     viewer.until("le texte collé", |viewer| viewer.copied.iter().any(|text| text == "recu collé €")).await;
+    assert!(!viewer.shared);
+    // Sans bouton : le texte part quand l'écran prend le clavier, juste avant la touche qui le colle.
+    let share = |text: &str| Share::On(Some(Zeroizing::new(text.to_owned())));
+    desk.sessions.share("r", share("tout seul")).unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    viewer.line("colle");
+    viewer
+        .until("le texte partagé", |viewer| viewer.copied.last().is_some_and(|t| t == "recu tout seul"))
+        .await;
+    assert!(viewer.shared);
+    // Rien de neuf ici : la dernière copie, faite là-bas, reste en place.
+    desk.sessions.share("r", share("recu tout seul")).unwrap();
+    viewer.line("colle");
+    viewer
+        .until("la copie du serveur", |viewer| {
+            viewer.copied.last().is_some_and(|t| t == "recu recu tout seul")
+        })
+        .await;
+    desk.sessions.share("r", Share::Off).unwrap();
     viewer.save("xrdp");
     // Un ancien xrdp garde la taille de départ.
     if std::env::var_os("VORTEX_TEST_RDP_ANCIEN").is_some() {

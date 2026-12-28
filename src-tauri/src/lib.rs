@@ -99,6 +99,7 @@ pub fn run() -> tauri::Result<()> {
             commands::sessions::session_break,
             commands::sessions::screen_open,
             commands::sessions::screen_send,
+            commands::sessions::screen_clipboard,
             commands::sessions::serial_ports,
             commands::sessions::session_acknowledge,
             commands::sessions::session_close,

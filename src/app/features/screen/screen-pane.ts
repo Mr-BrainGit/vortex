@@ -15,11 +15,13 @@ import RFB from '@novnc/novnc';
 import { LucideLockOpen } from '@lucide/angular';
 import { Actions } from '../../core/actions/actions';
 import { AppFailure } from '../../core/errors/app-failure';
+import { CoreApi } from '../../core/ipc/core-api';
 import { Notices } from '../../core/errors/notices';
 import { AppStore } from '../../core/state/app.store';
 import { Sessions, type Pane } from '../../core/sessions/sessions';
 import { FullScreen } from '../../core/window/full-screen';
 import { PaneFrame } from '../../shared/session/pane-frame';
+import { ClipboardShare } from './clipboard-share';
 import { ScreenChannel } from './screen-channel';
 import { ScreenToolbar } from './screen-toolbar';
 import { ScreenViews } from './screen-view';
@@ -91,6 +93,7 @@ export class ScreenPane {
   private readonly actions = inject(Actions);
   private readonly fullScreen = inject(FullScreen);
   private readonly notices = inject(Notices);
+  private readonly api = inject(CoreApi);
   private readonly views = inject(ScreenViews);
 
   readonly pane = input.required<Pane>();
@@ -105,6 +108,7 @@ export class ScreenPane {
   private fitTimer: ReturnType<typeof setTimeout> | undefined;
 
   private rfb: RFB | null = null;
+  private share: ClipboardShare | null = null;
 
   constructor() {
     const destroyed = inject(DestroyRef);
@@ -116,14 +120,24 @@ export class ScreenPane {
       onCleanup(() => this.hide());
     });
     effect(() => {
-      const text = this.pane().session.copied();
-      if (text) this.view().copied.set(text);
+      const copied = this.pane().session.copied();
+      if (!copied) return;
+      this.view().copied.set(copied.text);
+      if (copied.shared) untracked(() => void this.views.receive(copied.text));
+    });
+    effect(() => {
+      if (this.pane().session.clipboard() !== 'not_given') return;
+      this.notices.inform(
+        'Ce serveur n’a pas donné le texte copié.',
+        'Un bastion, comme WALLIX, peut l’interdire. Demandez ce droit à son administrateur.',
+      );
     });
     effect(() => {
       const [fit, watching] = [this.view().fit(), this.view().watching()];
       if (!this.view().remote() || !this.rfb) return;
       this.rfb.scaleViewport = fit;
       this.rfb.viewOnly = watching;
+      this.share?.check();
     });
     effect(() => {
       if (this.view().remote() && this.visible() && this.focused()) {
@@ -186,9 +200,17 @@ export class ScreenPane {
     });
     rfb.addEventListener('connect', () => {
       if (this.rfb !== rfb) return;
+      if (this.adapts()) {
+        const isMac = this.store.isMac();
+        this.share = new ClipboardShare(target, rfb, session, this.api, this.notices, isMac);
+      }
       view.remote.set({
         // RDP confie le texte au cœur, qui le propose au serveur sans perdre d'accent.
-        paste: (text) => (this.adapts() ? session.write(text) : rfb.clipboardPasteFrom(text)),
+        paste: (text) => {
+          if (!this.share) return rfb.clipboardPasteFrom(text);
+          session.write(text);
+          this.share.sent();
+        },
         ctrlAltDel: () => rfb.sendCtrlAltDel(),
         focus: () => rfb.focus({ preventScroll: true }),
       });
@@ -253,6 +275,8 @@ export class ScreenPane {
     const { rfb } = this;
     if (!rfb) return;
     this.rfb = null;
+    this.share?.close();
+    this.share = null;
     this.sizes?.disconnect();
     clearTimeout(this.fitTimer);
     this.view().misfit.set(false);

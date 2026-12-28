@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { AppFailure } from '../errors/app-failure';
 import type { Answer } from '../ipc/bindings/Answer';
+import type { ClipboardState } from '../ipc/bindings/ClipboardState';
 import type { Connected } from '../ipc/bindings/Connected';
 import type { PasswordPrompt } from '../ipc/bindings/PasswordPrompt';
 import type { Question } from '../ipc/bindings/Question';
@@ -58,7 +59,11 @@ export class Session {
   /** Un programme distant attend un mot de passe, comme `sudo`. */
   readonly passwordPrompt = signal<PasswordPrompt | null>(null);
   /** Dernier texte copié sur un écran distant, quand le cœur le reçoit lui-même. */
-  readonly copied = signal('');
+  readonly copied = signal<{ text: string; shared: boolean } | null>(null);
+  /** Ce que le serveur permet du presse-papiers. Vide tant qu'il n'a rien dit. */
+  readonly clipboard = signal<ClipboardState | null>(null);
+  /** Le serveur a déjà demandé un texte copié ici. */
+  clipboardTaken = false;
   /** Envoie le secret proposé. Présent tant que la proposition est affichée. */
   sendPassword: (() => void) | null = null;
   readonly needsAttention = computed(
@@ -90,7 +95,9 @@ export class Session {
     this.step.set(null);
     this.question.set(null);
     this.passwordPrompt.set(null);
-    this.copied.set('');
+    this.copied.set(null);
+    this.clipboard.set(null);
+    this.clipboardTaken = false;
     this.end.set(null);
     this.status.set('connecting');
     if (again) this.view?.write(LEAVE_MODES);
@@ -220,7 +227,11 @@ export class Session {
         this.passwordPrompt.set(message.prompt);
         break;
       case 'copied':
-        this.copied.set(message.text);
+        this.copied.set(message);
+        break;
+      case 'clipboard':
+        if (message.state === 'taken') this.clipboardTaken = true;
+        else this.clipboard.set(message.state);
         break;
       case 'remembered':
         this.options.remembered?.(message);

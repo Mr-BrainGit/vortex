@@ -34,8 +34,17 @@ pub struct Size {
     pub rows: u16,
 }
 
+/// Partage automatique du presse-papiers avec un écran distant.
+pub enum Share {
+    /// L'écran a le clavier. Avec le texte copié ici, s'il peut être proposé.
+    On(Option<Zeroizing<String>>),
+    Off,
+}
+
 /// Côté interface d'un terminal.
 pub struct Input {
+    /// Presse-papiers de cet ordinateur, pour un bureau RDP.
+    pub shares: mpsc::UnboundedReceiver<Share>,
     pub keys: mpsc::UnboundedReceiver<Zeroizing<String>>,
     pub size: watch::Receiver<Size>,
 }

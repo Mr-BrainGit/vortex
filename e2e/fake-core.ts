@@ -74,6 +74,7 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
           telnetEnabled: false,
           vaultLockMinutes: 10,
           clipboardSeconds: 30,
+          shareClipboard: true,
         };
       const sessions = new Map<string, (message: unknown) => void>();
       const calls: { name: string; args: object }[] = [];
@@ -140,6 +141,8 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
             settings: read(),
           };
         },
+        screen_clipboard: ({ active }) =>
+          active ? (sessionStorage.getItem('offer') ?? 'text') : 'off',
         settings_update: ({ patch }) => {
           const next = { ...read(), ...patch };
           sessionStorage.setItem('settings', JSON.stringify(next));

@@ -32,4 +32,8 @@ vaultLockMinutes: number,
 /**
  * Durée de vie d'un secret copié dans le presse-papiers.
  */
-clipboardSeconds: number, };
+clipboardSeconds: number, 
+/**
+ * Copier et coller avec le bureau RDP qui a le clavier, sans autre geste.
+ */
+shareClipboard: boolean, };

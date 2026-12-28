@@ -68,13 +68,54 @@ test('RDP : le texte copié passe par le cœur, dans les deux sens', async ({ pa
   // L'écran s'annonce : 8 × 8 points, sans nom.
   const hello = [0, 8, 0, 8, 32, 24, 0, 1, 0, 1, 0, 1, 0, 1, 16, 8, 0, 0, 0, 0, 0, 0, 0, 0];
   await say(page, String.fromCharCode(...hello), -1, 'screen_open');
-  await say(page, { kind: 'copied', text: 'été €' }, -1, 'screen_open');
+  await say(page, { kind: 'copied', text: 'été €', shared: false }, -1, 'screen_open');
   await expect(take).toBeEnabled();
   expect(await received(page, 'plugin:clipboard-manager|write_text')).toHaveLength(0);
   await take.click();
   await expect
     .poll(async () => (await received(page, 'plugin:clipboard-manager|write_text')).length)
     .toBe(1);
+});
+
+test('RDP : copier et coller marchent sans bouton', async ({ page }) => {
+  await open(page, { ...core, platform: 'macos' }, 'connexions');
+  await page.getByRole('row', { name: /^poste / }).dblclick();
+  await say(page, CONNECTED, -1, 'screen_open');
+  const hello = [0, 8, 0, 8, 32, 24, 0, 1, 0, 1, 0, 1, 0, 1, 16, 8, 0, 0, 0, 0, 0, 0, 0, 0];
+  await say(page, String.fromCharCode(...hello), -1, 'screen_open');
+  const canvas = page.locator('app-screen-pane canvas');
+  await expect(canvas).toBeFocused();
+  const shares = async () =>
+    (await received(page, 'screen_clipboard')).map((call) => call['active']);
+  await expect.poll(async () => (await shares()).at(-1)).toBe(true);
+
+  // Une copie faite là-bas arrive d'elle-même.
+  await say(page, { kind: 'copied', text: 'été €', shared: true }, -1, 'screen_open');
+  const written = () => received(page, 'plugin:clipboard-manager|write_text');
+  await expect.poll(async () => (await written()).length).toBe(1);
+
+  // Le serveur n'a rien ouvert : coller l'explique, puis se tait une fois l'échange possible.
+  await page.keyboard.press('Meta+v');
+  await expect(page.getByText('n’a pas ouvert le partage')).toBeVisible();
+  await say(page, { kind: 'clipboard', state: 'refused' }, -1, 'screen_open');
+  await page.keyboard.press('Meta+v');
+  await expect(page.getByText('refuse le texte copié')).toBeVisible();
+
+  // Le bastion peut aussi ne rien dire.
+  await say(page, { kind: 'clipboard', state: 'ready' }, -1, 'screen_open');
+  await page.keyboard.press('Meta+v');
+  await expect(page.getByText('n’a pas demandé le texte copié')).toBeVisible();
+
+  // Un mot de passe attend un geste.
+  await page.evaluate(() => sessionStorage.setItem('offer', 'withheld'));
+  await page.getByRole('button', { name: 'Regarder sans agir' }).click();
+  await expect.poll(async () => (await shares()).at(-1)).toBe(false);
+  const before = (await shares()).length;
+  await page.getByRole('button', { name: 'Regarder sans agir' }).click();
+  await canvas.focus();
+  await expect.poll(async () => (await shares()).slice(before)).toContain(true);
+  await page.keyboard.press('Meta+v');
+  await expect(page.getByText('n’envoie pas un mot de passe')).toBeVisible();
 });
 
 test('RDP : le formulaire ne demande que ce qui sert', async ({ page }) => {

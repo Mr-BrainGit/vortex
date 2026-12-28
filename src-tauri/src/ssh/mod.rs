@@ -18,5 +18,6 @@ pub use link::{Context, Link, Stream, connect, dial, reach};
 pub use prompts::PasswordPrompt;
 pub use prompts::Prompts;
 pub use shell::{
-    Backlog, Display, End, Input, Options as TerminalOptions, Size, charset, encode, run as run_terminal,
+    Backlog, Display, End, Input, Options as TerminalOptions, Share, Size, charset, encode,
+    run as run_terminal,
 };

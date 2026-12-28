@@ -5,6 +5,7 @@ import { AppFailure } from '../errors/app-failure';
 import type { Answer } from './bindings/Answer';
 import type { AppBootstrap } from './bindings/AppBootstrap';
 import type { AppSettings } from './bindings/AppSettings';
+import type { ClipboardOffer } from './bindings/ClipboardOffer';
 import type { ConnectionDraft } from './bindings/ConnectionDraft';
 import type { DashboardSummary } from './bindings/DashboardSummary';
 import type { DnsAnswer } from './bindings/DnsAnswer';
@@ -179,6 +180,11 @@ export class CoreApi {
 
   resizeSession(id: string, size: TerminalSize): Promise<void> {
     return this.call('session_resize', { id, size });
+  }
+
+  /** L'écran distant prend ou perd le clavier : le cœur lit, ou non, le presse-papiers. */
+  shareClipboard(id: string, active: boolean): Promise<ClipboardOffer> {
+    return this.call('screen_clipboard', { id, active });
   }
 
   breakSession(id: string): Promise<void> {

@@ -81,6 +81,9 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
 - **Pas de Touch ID.** macOS réserve la partie nécessaire du trousseau aux applications signées par une équipe Apple.
 - **Dépendances de la phase 5.** `aes-gcm`, `argon2`, `hkdf`, `sha2` (RustCrypto), `getrandom`, `bip39` (liste de mots)
   et `arboard` (presse-papiers), sous licences MIT, Apache-2.0 ou CC0.
+- **Presse-papiers en RDP.** Il n'est lu que quand le bureau distant prend le clavier (`system/clipboard.rs`), et le serveur
+  n'apprend qu'un texte différent du dernier connu. Un texte marqué comme mot de passe est écarté ; sous Windows, cette
+  marque se lit avec `clipboard-win` (BSL-1.0), déjà utilisé par `arboard`.
 - **Journaux.** Ni secret, ni adresse, ni nom d'utilisateur. Niveau et durée de conservation réglables.
 - **Accent du système.** Il est ajusté pour garder un contraste d'au moins 4,5:1 (`core/appearance/color.ts`).
 - **Raccourcis.** Hors Mac, Ctrl+lettre est réservé au terminal. Vortex ajoute Maj.

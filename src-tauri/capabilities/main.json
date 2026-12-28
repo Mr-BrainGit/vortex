@@ -58,6 +58,7 @@
     "allow-session-break",
     "allow-screen-open",
     "allow-screen-send",
+    "allow-screen-clipboard",
     "allow-serial-ports",
     "allow-session-acknowledge",
     "allow-session-close",

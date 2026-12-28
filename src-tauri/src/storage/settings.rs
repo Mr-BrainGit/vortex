@@ -78,6 +78,8 @@ pub struct AppSettings {
     pub vault_lock_minutes: u16,
     /// Durée de vie d'un secret copié dans le presse-papiers.
     pub clipboard_seconds: u16,
+    /// Copier et coller avec le bureau RDP qui a le clavier, sans autre geste.
+    pub share_clipboard: bool,
 }
 
 impl Default for AppSettings {
@@ -98,6 +100,7 @@ impl Default for AppSettings {
             telnet_enabled: false,
             vault_lock_minutes: 10,
             clipboard_seconds: 30,
+            share_clipboard: true,
         }
     }
 }
@@ -122,6 +125,7 @@ pub struct SettingsPatch {
     pub telnet_enabled: Option<bool>,
     pub vault_lock_minutes: Option<u16>,
     pub clipboard_seconds: Option<u16>,
+    pub share_clipboard: Option<bool>,
 }
 
 impl Database {
@@ -148,6 +152,7 @@ impl Database {
                 "telnet_enabled" => read(&value, &mut settings.telnet_enabled),
                 "vault_lock_minutes" => read(&value, &mut settings.vault_lock_minutes),
                 "clipboard_seconds" => read(&value, &mut settings.clipboard_seconds),
+                "share_clipboard" => read(&value, &mut settings.share_clipboard),
                 _ => {}
             }
         }
@@ -184,6 +189,7 @@ impl Database {
             write("telnet_enabled", patch.telnet_enabled.map(Into::into))?;
             write("vault_lock_minutes", patch.vault_lock_minutes.map(Into::into))?;
             write("clipboard_seconds", patch.clipboard_seconds.map(Into::into))?;
+            write("share_clipboard", patch.share_clipboard.map(Into::into))?;
             transaction.commit()?;
         }
         self.settings()

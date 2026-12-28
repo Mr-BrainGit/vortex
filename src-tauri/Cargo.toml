@@ -63,10 +63,11 @@ sys-locale = "0.3"
 ironrdp-tokio = { version = "0.14", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "NSPasteboard", "objc2-core-foundation"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.61", features = ["UI_ViewManagement"] }
+clipboard-win = "5"
 windows-registry = "0.6"
 
 [dev-dependencies]

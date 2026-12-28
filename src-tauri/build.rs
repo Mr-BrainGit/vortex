@@ -36,6 +36,7 @@ const COMMANDS: &[&str] = &[
     "session_break",
     "screen_open",
     "screen_send",
+    "screen_clipboard",
     "serial_ports",
     "session_acknowledge",
     "session_close",

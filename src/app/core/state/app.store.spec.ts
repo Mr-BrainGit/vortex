@@ -26,6 +26,7 @@ const BOOTSTRAP: AppBootstrap = {
     telnetEnabled: false,
     vaultLockMinutes: 10,
     clipboardSeconds: 30,
+    shareClipboard: true,
   },
 };
 

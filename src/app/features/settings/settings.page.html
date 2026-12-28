@@ -118,6 +118,28 @@
         </p>
       </section>
 
+      <section aria-labelledby="remote-title">
+        <h2 id="remote-title" class="form-title">Bureau à distance</h2>
+        <div class="form-group">
+          <div class="form-row">
+            <label for="share-clipboard">Partager le presse-papiers en RDP</label>
+            <input
+              #share
+              id="share-clipboard"
+              type="checkbox"
+              aria-describedby="share-clipboard-hint"
+              [checked]="settings.shareClipboard"
+              (change)="store.updateSettings({ shareClipboard: share.checked })"
+            />
+          </div>
+        </div>
+        <p id="share-clipboard-hint" class="form-hint">
+          Le texte copié ici se colle sur le bureau distant, et inversement. Ce bureau peut donc
+          lire votre dernier texte copié quand vous l’utilisez. Un mot de passe signalé comme tel ne
+          part qu’à votre demande.
+        </p>
+      </section>
+
       <section aria-labelledby="vault-title">
         <h2 id="vault-title" class="form-title">Coffre</h2>
         <div class="form-group">

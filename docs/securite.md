@@ -45,6 +45,9 @@ avec des milliers d'entrées abîmées, à chaque passage des tests.
 - L'ancien mot de passe VNC est limité à huit caractères et mal protégé par le protocole lui-même. Un compte et son mot
   de passe ne sont envoyés que par TLS ou derrière un bastion SSH.
 - Un gestionnaire d'historique du presse-papiers peut garder une copie d'un secret copié.
+- En RDP, le bureau distant qui a le clavier peut lire le dernier texte copié sur votre ordinateur, comme avec les autres
+  clients. Vortex ne le propose qu'à ce moment-là, et pas du tout s'il est marqué comme mot de passe. Sous Linux, seuls les
+  secrets copiés depuis Vortex sont reconnus. Le partage se coupe dans les réglages.
 - Les certificats d'autorité de `known_hosts` (`@cert-authority`) sont ignorés : la clé est alors demandée.
 - Si une future version modifie la base, la copie faite avant la migration garde l'ancienne clé chiffrée du coffre.
 - En RDP, l'ancienne protection sans certificat est toujours refusée. Un serveur sans identification préalable (NLA) reçoit

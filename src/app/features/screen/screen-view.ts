@@ -16,7 +16,7 @@ export class ScreenView {
   readonly fit = signal(true);
   /** Ni clavier ni souris n'atteignent le serveur. */
   readonly watching = signal(false);
-  /** Dernier texte copié sur le serveur. Il ne rejoint le presse-papiers qu'à la demande. */
+  /** Dernier texte copié sur le serveur. En VNC, il ne rejoint le presse-papiers qu'à la demande. */
   readonly copied = signal('');
   /** Le bureau n'a pas la taille du panneau : le serveur a gardé celle de l'ouverture. */
   readonly misfit = signal(false);
@@ -35,7 +35,7 @@ export class ScreenViews {
     return view;
   }
 
-  /** Le presse-papiers local n'est lu que par ce geste. */
+  /** Envoie ce qui est copié ici, même un mot de passe : c'est un geste voulu. */
   async give(view: ScreenView): Promise<void> {
     try {
       const text = await this.native.paste();
@@ -57,6 +57,15 @@ export class ScreenViews {
       if (!agreed) return;
       pane.session.close();
       await pane.session.connect();
+    } catch (cause) {
+      this.notices.report(cause);
+    }
+  }
+
+  /** Texte copié sur un bureau RDP qui a le clavier. */
+  async receive(text: string): Promise<void> {
+    try {
+      await this.native.copy(text);
     } catch (cause) {
       this.notices.report(cause);
     }

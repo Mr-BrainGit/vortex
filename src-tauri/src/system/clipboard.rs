@@ -1,4 +1,5 @@
 //! Copie d'un secret : hors des historiques du système quand il le permet, puis effacée.
+//! Lecture du texte copié, pour un bureau distant.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -10,9 +11,20 @@ use arboard::SetExtApple;
 use arboard::SetExtLinux;
 #[cfg(windows)]
 use arboard::SetExtWindows;
+use zeroize::Zeroizing;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::secret::Secret;
+
+/// Au-delà, le texte n'est pas proposé.
+const MAX_TEXT: usize = 4 * 1024 * 1024;
+
+pub enum Found {
+    Text(Zeroizing<String>),
+    /// Un mot de passe, d'après Vortex ou le programme qui l'a copié.
+    Withheld,
+    Nothing,
+}
 
 #[derive(Default)]
 struct Current {
@@ -58,6 +70,24 @@ impl SecretClipboard {
         Ok(())
     }
 
+    /// Texte copié dans n'importe quelle application.
+    pub fn read(&self) -> Found {
+        if concealed() {
+            return Found::Withheld;
+        }
+        let Ok(text) = Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) else {
+            return Found::Nothing;
+        };
+        let text = Secret::new(text);
+        if self.current().copied.as_ref() == Some(&text) {
+            return Found::Withheld;
+        }
+        match text.expose() {
+            text if text.is_empty() || text.len() > MAX_TEXT => Found::Nothing,
+            text => Found::Text(Zeroizing::new(text.to_owned())),
+        }
+    }
+
     /// Ne touche pas à ce que l'utilisateur a copié depuis.
     pub fn clear(&self) {
         let mut current = self.current();
@@ -67,4 +97,23 @@ impl SecretClipboard {
             let _ = clipboard.clear();
         }
     }
+}
+
+/// Marque que les gestionnaires de mots de passe posent sur ce qu'ils copient.
+#[cfg(target_os = "macos")]
+fn concealed() -> bool {
+    let types = objc2_app_kit::NSPasteboard::generalPasteboard().types();
+    types.is_some_and(|types| types.iter().any(|kind| kind.to_string() == "org.nspasteboard.ConcealedType"))
+}
+
+#[cfg(windows)]
+fn concealed() -> bool {
+    clipboard_win::register_format("ExcludeClipboardContentFromMonitorProcessing")
+        .is_some_and(|format| clipboard_win::is_format_avail(format.get()))
+}
+
+/// Aucune marque n'y est commune à tous les bureaux.
+#[cfg(not(any(windows, target_os = "macos")))]
+fn concealed() -> bool {
+    false
 }

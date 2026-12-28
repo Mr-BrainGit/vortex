@@ -1,5 +1,5 @@
 //! Presse-papiers partagé avec le serveur : du texte seulement, jamais de fichier. Celui de cet ordinateur
-//! n'est proposé que lorsque l'utilisateur le demande.
+//! n'est proposé que lorsque l'écran a le clavier, ou à la demande de l'utilisateur.
 
 use ironrdp::cliprdr::backend::CliprdrBackend;
 use ironrdp::cliprdr::pdu::{
@@ -16,11 +16,18 @@ pub const TEXT: ClipboardFormatId = ClipboardFormatId::CF_UNICODETEXT;
 pub enum Note {
     /// Le serveur attend la liste de ce qui est proposé, même vide.
     ListWanted,
+    /// Les échanges sont ouverts.
+    Ready,
+    /// Ce qui était proposé est refusé.
+    Refused,
+    Accepted,
     /// Du texte a été copié sur le serveur.
     TextAvailable,
     /// Le serveur colle le texte proposé.
     TextWanted(ClipboardFormatId),
     Text(String),
+    /// Le serveur ne donne pas le texte demandé.
+    NotGiven,
 }
 
 #[derive(Debug)]
@@ -48,7 +55,13 @@ impl CliprdrBackend for Board {
         ClipboardGeneralCapabilityFlags::empty()
     }
 
-    fn on_ready(&mut self) {}
+    fn on_ready(&mut self) {
+        self.note(Note::Ready);
+    }
+
+    fn on_format_list_response(&mut self, accepted: bool) {
+        self.note(if accepted { Note::Accepted } else { Note::Refused });
+    }
 
     fn on_request_format_list(&mut self) {
         self.note(Note::ListWanted);
@@ -67,9 +80,9 @@ impl CliprdrBackend for Board {
     }
 
     fn on_format_data_response(&mut self, response: FormatDataResponse<'_>) {
-        if !response.is_error()
-            && let Ok(text) = response.to_unicode_string()
-        {
+        if response.is_error() {
+            self.note(Note::NotGiven);
+        } else if let Ok(text) = response.to_unicode_string() {
             self.note(Note::Text(text.replace("\r\n", "\n")));
         }
     }

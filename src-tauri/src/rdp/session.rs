@@ -29,8 +29,8 @@ use super::keys::Keys;
 use super::viewer::Viewer;
 use super::{Framed, Screen, adjusted, fits};
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::ssh::dialogue::{SessionEvent, Sink};
-use crate::ssh::{Backlog, End, Input};
+use crate::ssh::dialogue::{ClipboardState, SessionEvent, Sink};
+use crate::ssh::{Backlog, End, Input, Share};
 
 /// La taille n'est demandée qu'une fois la fenêtre au repos.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -43,8 +43,19 @@ struct Live<'a> {
     image: DecodedImage,
     viewer: Viewer,
     keys: Keys,
-    /// Texte proposé au serveur, à la demande de l'utilisateur.
+    /// Texte proposé au serveur.
     offered: Option<Zeroizing<String>>,
+    /// Le serveur ne l'a pas encore appris : ses échanges ne sont pas ouverts.
+    unannounced: bool,
+    /// Dernier texte connu du presse-papiers d'ici. Le proposer de nouveau effacerait une copie faite là-bas.
+    seen: Option<Zeroizing<String>>,
+    /// L'écran a le clavier, et le partage est permis.
+    sharing: bool,
+    /// Le texte demandé au serveur ira dans le presse-papiers d'ici.
+    taking: bool,
+    refused: bool,
+    /// Le serveur a déjà demandé un texte.
+    taken: bool,
     sink: &'a dyn Sink,
 }
 
@@ -91,7 +102,21 @@ impl Screen {
         }
         .build();
         let image = canvas(size.width, size.height);
-        let mut live = Live { framed, stage, image, viewer: Viewer::new(&name), keys, offered: None, sink };
+        let mut live = Live {
+            framed,
+            stage,
+            image,
+            viewer: Viewer::new(&name),
+            keys,
+            offered: None,
+            unannounced: false,
+            seen: None,
+            sharing: false,
+            taking: false,
+            refused: false,
+            taken: false,
+            sink,
+        };
         live.viewer.default_cursor();
         let mut asked = size;
         let mut resize = Some(Instant::now() + SETTLE);
@@ -115,10 +140,21 @@ impl Screen {
                     Err(_) => Err(Halt::End(End::Lost)),
                 },
                 bytes = commands.recv() => match bytes {
-                    Some(bytes) => live.command(&bytes).await,
+                    Some(bytes) => {
+                        // Un texte copié avant cette touche doit pouvoir être collé par elle.
+                        let mut step = Ok(());
+                        while step.is_ok() && let Ok(share) = input.shares.try_recv() {
+                            step = live.share(share).await;
+                        }
+                        match step {
+                            Ok(()) => live.command(&bytes).await,
+                            halt => halt,
+                        }
+                    }
                     None => Err(Halt::End(End::Exited(None))),
                 },
                 Some(text) = input.keys.recv() => live.offer(text).await,
+                Some(share) = input.shares.recv() => live.share(share).await,
                 Some(note) = notes.recv() => live.clipboard(note).await,
                 Ok(()) = input.size.changed() => {
                     resize = Some(Instant::now() + SETTLE);
@@ -283,11 +319,32 @@ impl Live<'_> {
 
     /// Texte que l'utilisateur veut coller sur le serveur.
     async fn offer(&mut self, text: Zeroizing<String>) -> Step {
+        let text = Zeroizing::new(text.replace("\r\n", "\n"));
+        self.seen = Some(text.clone());
         self.offered = Some(text);
-        self.list().await
+        let ready = self.stage.get_svc_processor_mut::<CliprdrClient>().is_some_and(|board| board.is_ready());
+        self.unannounced = !ready;
+        if ready { self.list().await } else { Ok(()) }
+    }
+
+    async fn share(&mut self, share: Share) -> Step {
+        self.sharing = matches!(share, Share::On(_));
+        match share {
+            Share::On(Some(text))
+                if self.seen.as_ref().is_none_or(|seen| **seen != text.replace("\r\n", "\n")) =>
+            {
+                self.offer(text).await
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn state(&self, state: ClipboardState) {
+        self.sink.event(SessionEvent::Clipboard { state });
     }
 
     async fn list(&mut self) -> Step {
+        self.unannounced = false;
         let formats: &[ClipboardFormat] =
             if self.offered.is_some() { &[ClipboardFormat::new(TEXT)] } else { &[] };
         self.exchange(|board| board.initiate_copy(formats)).await
@@ -296,18 +353,50 @@ impl Live<'_> {
     async fn clipboard(&mut self, note: Note) -> Step {
         match note {
             Note::ListWanted => self.list().await,
-            Note::TextAvailable => self.exchange(|board| board.initiate_paste(TEXT)).await,
+            Note::Ready => {
+                self.state(ClipboardState::Ready);
+                if self.unannounced { self.list().await } else { Ok(()) }
+            }
+            Note::Accepted => {
+                if std::mem::take(&mut self.refused) {
+                    self.state(ClipboardState::Ready);
+                }
+                Ok(())
+            }
+            Note::Refused => {
+                self.refused = true;
+                // Un refus passager ne doit pas empêcher de réessayer.
+                self.seen = None;
+                self.state(ClipboardState::Refused);
+                Ok(())
+            }
+            Note::NotGiven => {
+                if self.taking {
+                    self.state(ClipboardState::NotGiven);
+                }
+                Ok(())
+            }
+            Note::TextAvailable => {
+                self.taking = self.sharing;
+                self.exchange(|board| board.initiate_paste(TEXT)).await
+            }
             Note::TextWanted(format) => {
+                if !std::mem::replace(&mut self.taken, true) {
+                    self.state(ClipboardState::Taken);
+                }
                 let answer = match &self.offered {
-                    Some(text) if format == TEXT => OwnedFormatDataResponse::new_unicode_string(
-                        &text.replace("\r\n", "\n").replace('\n', "\r\n"),
-                    ),
+                    Some(text) if format == TEXT => {
+                        OwnedFormatDataResponse::new_unicode_string(&text.replace('\n', "\r\n"))
+                    }
                     _ => OwnedFormatDataResponse::new_error(),
                 };
                 self.exchange(|board| board.submit_format_data(answer)).await
             }
             Note::Text(text) => {
-                self.sink.event(SessionEvent::Copied { text });
+                if self.taking {
+                    self.seen = Some(Zeroizing::new(text.clone()));
+                }
+                self.sink.event(SessionEvent::Copied { text, shared: self.taking });
                 Ok(())
             }
         }

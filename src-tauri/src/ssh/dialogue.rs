@@ -168,6 +168,20 @@ pub enum Outcome {
     Interrupted,
 }
 
+/// Ce que le serveur, ou un bastion placé devant lui, permet du presse-papiers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ClipboardState {
+    Ready,
+    /// Le serveur a demandé un texte de cet ordinateur : le chemin est libre.
+    Taken,
+    /// Le texte de cet ordinateur est refusé.
+    Refused,
+    /// Le texte copié là-bas n'est pas donné.
+    NotGiven,
+}
+
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case", rename_all_fields = "camelCase")]
 #[ts(export)]
@@ -195,6 +209,11 @@ pub enum SessionEvent {
     /// Texte copié sur un écran distant.
     Copied {
         text: String,
+        /// L'écran avait le clavier : le texte rejoint le presse-papiers sans autre geste.
+        shared: bool,
+    },
+    Clipboard {
+        state: ClipboardState,
     },
     Ended {
         outcome: Outcome,

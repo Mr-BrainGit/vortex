@@ -21,7 +21,7 @@ use crate::monitor::{self, Metrics, Reading, Sample, System};
 use crate::plain::{self, Breaks};
 use crate::secret::Secret;
 use crate::ssh::dialogue::{Answer, Dialogue, HostKeyAlert, Outcome, SessionEvent, Sink, Step, Stop};
-use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Size, TerminalOptions};
+use crate::ssh::{self, Backlog, Context, End, Input, Link, Prompts, Share, Size, TerminalOptions};
 use crate::storage::{Database, Protocol, Route, SessionState};
 use crate::{rdp, vnc};
 
@@ -50,6 +50,7 @@ struct Entry {
     keys: mpsc::UnboundedSender<Zeroizing<String>>,
     /// Commandes de l'écran distant, déjà dans la forme du protocole.
     bytes: mpsc::UnboundedSender<Vec<u8>>,
+    shares: mpsc::UnboundedSender<Share>,
     size: watch::Sender<Size>,
     backlog: Backlog,
     prompts: Prompts,
@@ -132,6 +133,7 @@ impl Sessions {
         let (answers, answered) = mpsc::channel(4);
         let (keys, typed) = mpsc::unbounded_channel();
         let (bytes, commands) = mpsc::unbounded_channel();
+        let (shares, shared) = mpsc::unbounded_channel();
         let (resize, resized) = watch::channel(size);
         let connection_id = match &purpose {
             Purpose::Terminal { connection_id, .. }
@@ -144,6 +146,7 @@ impl Sessions {
             answers,
             keys,
             bytes,
+            shares,
             size: resize,
             backlog: Backlog::default(),
             prompts: Prompts::default(),
@@ -165,7 +168,7 @@ impl Sessions {
         let sessions = self.clone();
         tokio::spawn(async move {
             let dialogue = Dialogue::new(sink.clone(), answered);
-            let input = Input { keys: typed, size: resized };
+            let input = Input { shares: shared, keys: typed, size: resized };
             let mut record = None;
             let work =
                 sessions.run(&entry, &route, &purpose, &context, &dialogue, (input, commands), &mut record);
@@ -463,6 +466,11 @@ impl Sessions {
     /// Commande d'un écran distant.
     pub fn send(&self, id: &str, bytes: Vec<u8>) -> AppResult<()> {
         let _ = self.entry(id)?.bytes.send(bytes);
+        Ok(())
+    }
+
+    pub fn share(&self, id: &str, share: Share) -> AppResult<()> {
+        let _ = self.entry(id)?.shares.send(share);
         Ok(())
     }
 
