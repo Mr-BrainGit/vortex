@@ -7090,6 +7090,7 @@ dependencies = [
  "unicode-normalization",
  "uuid",
  "windows 0.61.3",
+ "windows-registry 0.6.1",
  "x509-parser",
  "zeroize",
 ]

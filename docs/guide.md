@@ -120,8 +120,8 @@ Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur
   fait sortir. Échap va au serveur. Ce mode existe aussi pour VNC.
 - **Taille.** Le bureau prend la taille du panneau et la suit, si le serveur le permet. Sinon, un bouton propose de se
   reconnecter à la bonne taille.
-- **Clavier.** Les caractères arrivent tels que vous les tapez. Pour les raccourcis, Vortex annonce au serveur la
-  disposition de la langue de votre système.
+- **Clavier.** Les caractères arrivent tels que vous les tapez. Vortex annonce au serveur la disposition du clavier choisi
+  dans votre système, au moment de la connexion. Si vous en changez, reconnectez-vous.
 - **Copier et coller.** Comme en VNC, un bouton envoie votre presse-papiers et un autre récupère le texte copié là-bas. Les
   fichiers ne passent pas.
 - **Pas repris :** le son, les imprimantes, les disques, plusieurs écrans et les passerelles RD Gateway. Un bastion SSH

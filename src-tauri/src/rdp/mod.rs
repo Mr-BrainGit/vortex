@@ -58,6 +58,8 @@ pub struct Screen {
     notes: mpsc::UnboundedReceiver<Note>,
     size: DesktopSize,
     name: String,
+    /// Celle qui a été annoncée.
+    layout: Layout,
     /// La connexion au bastion doit vivre aussi longtemps que l'écran.
     _bastion: Option<Link>,
 }
@@ -72,6 +74,7 @@ pub async fn open(
     let hop = route.hops.last().ok_or_else(|| AppError::invalid("Cette connexion n'a pas de serveur."))?;
     let guard = Guard::new(&context.database, hop)?;
     let limit = Duration::from_secs(u64::from(hop.timeout_seconds));
+    let layout = tokio::task::spawn_blocking(Layout::of_system).await.unwrap_or_default();
     let mut bastion = None;
     let mut login: Option<Login<'_>> = None;
     let mut password: Option<Secret> = None;
@@ -83,7 +86,7 @@ pub async fn open(
         let secret = password.as_ref().map_or("", |secret| secret.expose());
         let desktop = desktop(size).await;
         let (sender, notes) = mpsc::unbounded_channel();
-        let mut connector = ClientConnector::new(config(user, secret, desktop), client())
+        let mut connector = ClientConnector::new(config(user, secret, desktop, layout), client())
             .with_static_channel(CliprdrClient::new(Box::new(Board(sender))))
             .with_static_channel(
                 DrdynvcClient::new().with_dynamic_channel(DisplayControlClient::new(|_| Ok(Vec::new()))),
@@ -136,7 +139,16 @@ pub async fn open(
             login.remember().await;
         }
         let size = result.desktop_size;
-        return Ok(Screen { info, framed, result, notes, size, name: hop.name.clone(), _bastion: bastion });
+        return Ok(Screen {
+            info,
+            framed,
+            result,
+            notes,
+            size,
+            name: hop.name.clone(),
+            layout,
+            _bastion: bastion,
+        });
     }
 }
 
@@ -239,7 +251,7 @@ fn account(user: &str) -> (Option<String>, String) {
 }
 
 #[expect(deprecated, reason = "chaque champ doit être nommé, même l'ancien")]
-fn config(user: &str, password: &str, desktop_size: DesktopSize) -> Config {
+fn config(user: &str, password: &str, desktop_size: DesktopSize, layout: Layout) -> Config {
     let (domain, username) = account(user);
     Config {
         credentials: Credentials::UsernamePassword { username, password: password.to_owned() },
@@ -249,7 +261,7 @@ fn config(user: &str, password: &str, desktop_size: DesktopSize) -> Config {
         enable_standard_rdp_security: false,
         keyboard_type: KeyboardType::IBM_ENHANCED,
         keyboard_subtype: 0,
-        keyboard_layout: Layout::of_system().code,
+        keyboard_layout: layout.code,
         keyboard_functional_keys_count: 12,
         connection_type: ConnectionType::Lan,
         ime_file_name: String::new(),
@@ -508,7 +520,8 @@ mod tests {
 
     #[test]
     fn le_mot_de_passe_ne_sort_pas_dans_les_journaux() {
-        let config = config("alice", "tres-secret", DesktopSize { width: 800, height: 600 });
+        let config =
+            config("alice", "tres-secret", DesktopSize { width: 800, height: 600 }, Layout::default());
         assert!(!format!("{config:?}").contains("tres-secret"));
     }
 }

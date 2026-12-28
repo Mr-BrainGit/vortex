@@ -26,7 +26,6 @@ use zeroize::Zeroizing;
 
 use super::clipboard::{Note, TEXT};
 use super::keys::Keys;
-use super::layout::Layout;
 use super::viewer::Viewer;
 use super::{Framed, Screen, adjusted, fits};
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -76,10 +75,10 @@ impl Screen {
         backlog: &Backlog,
         sink: &dyn Sink,
     ) -> AppResult<End> {
-        let Self { framed, result, mut notes, size, name, _bastion, .. } = self;
+        let Self { framed, result, mut notes, size, name, layout, _bastion, .. } = self;
         let factory = result.activation_factory.clone();
         let characters = result.input_flags.contains(InputFlags::UNICODE);
-        let keys = Keys::new(characters, Layout::of_system());
+        let keys = Keys::new(characters, layout);
         let stage = ActiveStageBuilder {
             static_channels: result.static_channels,
             user_channel_id: result.user_channel_id,

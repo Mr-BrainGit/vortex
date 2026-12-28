@@ -2,6 +2,7 @@
 
 pub mod accent;
 pub mod clipboard;
+pub mod keyboard;
 pub mod logging;
 #[cfg(target_os = "macos")]
 pub mod menu;
