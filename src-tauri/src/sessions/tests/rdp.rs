@@ -188,6 +188,10 @@ async fn un_vrai_serveur_rdp_avec_tls() {
     viewer.line("colle");
     viewer.until("le texte collé", |viewer| viewer.copied.iter().any(|text| text == "recu collé €")).await;
     viewer.save("xrdp");
+    // Un ancien xrdp garde la taille de départ.
+    if std::env::var_os("VORTEX_TEST_RDP_ANCIEN").is_some() {
+        return;
+    }
     desk.sessions.resize("r", Size { columns: 1200, rows: 640 }).unwrap();
     viewer.until("la nouvelle taille", |viewer| viewer.size == (1200, 640) && viewer.white() > 70).await;
     viewer.line("encore");

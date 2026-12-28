@@ -72,6 +72,11 @@ windows = { version = "0.61", features = ["UI_ViewManagement"] }
 tokio = { version = "1", features = ["test-util"] }
 tempfile = "3"
 
+# Trois petites corrections, expliquées dans vendor/README.md.
+[patch.crates-io]
+ironrdp-connector = { path = "vendor/ironrdp-connector" }
+ironrdp-pdu = { path = "vendor/ironrdp-pdu" }
+
 [lints.rust]
 unsafe_code = "deny"
 

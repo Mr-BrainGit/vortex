@@ -118,7 +118,7 @@ pub async fn open(
                     (password, refused) = (None, true);
                     continue;
                 }
-                return Err(explain(hop, &error).into());
+                return Err(interrupted(hop, &error).into());
             }
         };
         let info = Connected {
@@ -387,6 +387,17 @@ fn wrong_password(error: &ConnectorError) -> bool {
     }
 }
 
+/// Le serveur a déjà parlé RDP et montré son certificat : l'adresse et le port sont donc les bons.
+fn interrupted(hop: &Hop, error: &ConnectorError) -> AppError {
+    let explained = explain(hop, error);
+    if explained.code != ErrorCode::SshUnreachable {
+        return explained;
+    }
+    AppError::new(ErrorCode::SshProtocol, format!("L'ouverture du bureau de « {} » a échoué.", hop.name))
+        .action("L'adresse et le port sont bons. Réessayez, ou signalez le détail ci-dessous.")
+        .detail(error.report().to_string())
+}
+
 fn explain(hop: &Hop, error: &ConnectorError) -> AppError {
     let refusal = |action: &str| {
         AppError::new(ErrorCode::SshAuthentication, format!("« {} » refuse ce compte.", hop.name))
@@ -425,6 +436,66 @@ mod tests {
     fn le_domaine_se_separe_du_compte() {
         assert_eq!(account("BUREAU\\alice"), (Some("BUREAU".into()), "alice".into()));
         assert_eq!(account("alice@exemple.fr"), (None, "alice@exemple.fr".into()));
+    }
+
+    /// xrdp 0.9 et WALLIX annoncent une clé de 512 bits dont le premier est nul.
+    #[test]
+    fn la_cle_de_licence_de_xrdp_et_wallix_est_acceptee() {
+        use ironrdp::pdu::rdp::headers::{BasicSecurityHeader, BasicSecurityHeaderFlags};
+        use ironrdp::pdu::rdp::server_license::cert::{
+            CertificateType, ProprietaryCertificate, RsaPublicKey,
+        };
+        use ironrdp::pdu::rdp::server_license::{
+            ClientNewLicenseRequest, LicenseHeader, PreambleFlags, PreambleType, PreambleVersion,
+            ProductInfo, ServerCertificate, ServerLicenseRequest,
+        };
+
+        let answer = |last: u8, length: usize| {
+            let mut modulus = vec![0xff; length];
+            modulus[length - 1] = last;
+            modulus.extend([0; 8]);
+            let public_key = RsaPublicKey { public_exponent: 65537, modulus };
+            let certificate = ProprietaryCertificate { public_key, signature: vec![0; 72] };
+            let request = ServerLicenseRequest {
+                license_header: LicenseHeader {
+                    security_header: BasicSecurityHeader { flags: BasicSecurityHeaderFlags::LICENSE_PKT },
+                    preamble_message_type: PreambleType::LicenseRequest,
+                    preamble_flags: PreambleFlags::empty(),
+                    preamble_version: PreambleVersion::V2,
+                    preamble_message_size: 0,
+                },
+                server_random: vec![1; 32],
+                product_info: ProductInfo {
+                    version: 0,
+                    company_name: String::new().into(),
+                    product_id: String::new().into(),
+                },
+                server_certificate: Some(ServerCertificate {
+                    issued_permanently: false,
+                    certificate: CertificateType::Proprietary(certificate),
+                }),
+                scope_list: Vec::new(),
+            };
+            ClientNewLicenseRequest::from_server_license_request(&request, &[2; 32], &[3; 48], "alice", "x")
+        };
+        assert!(answer(0x70, 64).is_ok());
+        assert!(answer(0xff, 32).is_err());
+        assert!(answer(0, 1).is_err());
+    }
+
+    /// WALLIX numérote les canaux dans l'ordre où ils sont rejoints.
+    #[test]
+    fn les_canaux_sont_rejoints_dans_l_ordre_annonce() {
+        let sequence = ironrdp::connector::ChannelConnectionSequence::new(1003, (1004..1030).collect());
+        assert_eq!(sequence.channel_ids, Some((1003..1030).collect::<Vec<_>>()));
+    }
+
+    /// WALLIX remplit ce message, aujourd'hui sans usage, avec d'anciennes données.
+    #[test]
+    fn l_ancien_message_de_polices_n_arrete_pas_la_connexion() {
+        use ironrdp::pdu::rdp::finalization_messages::FontPdu;
+        let bytes = [0xff, 0x02, 0xb6, 0x00, 0x28, 0x00, 0x00, 0x00, 0x27, 0x00];
+        assert!(ironrdp::core::decode::<FontPdu>(&bytes).is_ok());
     }
 
     #[test]

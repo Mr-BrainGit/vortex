@@ -182,6 +182,7 @@ n'en importe jamais une autre. ESLint le vérifie. Seuls `core/ipc` et `core/win
   un seul panneau d'écran sert aux deux protocoles. NLA et TLS sont acceptés, l'ancienne protection RDP jamais. Ni son,
   ni disque, ni imprimante, ni canal graphique EGFX : chaque canal ouvert est une surface d'attaque de plus. La fin d'un
   changement de taille est lue par Vortex (`rdp/session.rs`), car xrdp l'envoie compressée, ce qu'IronRDP refuse.
+  Deux de ses modules sont repris dans `src-tauri/vendor/` avec trois petites corrections pour les bastions WALLIX.
   `sys-locale` (MIT ou Apache-2.0) donne la langue, dont vient la disposition de clavier annoncée.
 - **Dépendances de la phase 7.** `hickory-resolver` (DNS), `rustls`, `tokio-rustls`, `rustls-platform-verifier`,
   `x509-parser` et `reqwest` (HTTP), sous licences MIT, Apache-2.0 ou ISC.

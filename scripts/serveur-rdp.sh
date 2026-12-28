@@ -5,7 +5,8 @@ if ! command -v xrdp >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends xrdp xorgxrdp xterm x11-apps x11-xserver-utils xauth xclip openssl \
-    freerdp3-shadow-x11 winpr3-utils xvfb dbus-x11 procps >/dev/null 2>&1
+    xvfb dbus-x11 procps >/dev/null 2>&1
+  apt-get install -y -qq --no-install-recommends freerdp3-shadow-x11 winpr3-utils >/dev/null 2>&1 || true
 fi
 useradd -m -s /bin/bash vortex && echo vortex:essai | chpasswd
 
@@ -30,6 +31,12 @@ mkdir -p /run/dbus /var/run/xrdp && dbus-daemon --system --fork 2>/dev/null || t
 xrdp-sesman >/tmp/sesman.log 2>&1
 xrdp >/tmp/xrdp.log 2>&1
 
+# Debian 12 n'a pas ce serveur, seulement un ancien xrdp.
+if ! command -v freerdp-shadow-cli3 >/dev/null; then
+  sleep 3
+  echo PRET SANS FREERDP
+  exec sleep 3600
+fi
 winpr-hash3 -u vortex -p essai -f sam > /etc/sam
 Xvfb :9 -s 0 -noreset -screen 0 1024x700x24 2>/dev/null &
 sleep 2

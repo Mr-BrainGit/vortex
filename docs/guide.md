@@ -111,6 +111,8 @@ l'écran déjà ouvert, sans en chasser la personne qui l'utilise.
 Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur Linux équipé de xrdp. Le port habituel est 3389.
 
 - **Compte.** Pour un compte de domaine, écrivez `DOMAINE\utilisateur`. Le mot de passe peut venir du coffre.
+- **Bastion WALLIX.** Indiquez son adresse comme hôte. L'utilisateur s'écrit comme dans le client RDP de Windows. Le
+  bastion demande ensuite la cible à l'écran, si besoin.
 - **Certificat.** Un PC Windows présente le plus souvent un certificat que votre ordinateur ne connaît pas. Vortex montre
   son empreinte et attend votre accord avant d'envoyer le mot de passe. Il redemande si le certificat change.
 - **Taille.** Le bureau prend la taille du panneau et la suit, si le serveur le permet.
