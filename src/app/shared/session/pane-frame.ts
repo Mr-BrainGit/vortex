@@ -21,44 +21,47 @@ const STEPS = {
   imports: [Button, HostKeyChanged, LucideLockOpen, LucideX, SessionPrompt],
   host: { class: 'contents' },
   template: `
-    <!-- La couleur de l'environnement reste visible pendant toute la session. -->
-    <div
-      class="h-[3px] shrink-0 bg-current"
-      [class]="color()"
-      [class.opacity-50]="!focused()"
-    ></div>
-    <header class="group flex h-7 shrink-0 items-center gap-2 pr-2 pl-3.5 text-xs">
-      <span class="truncate font-semibold" [class.text-muted]="!focused()">{{
-        server().connection.name
-      }}</span>
-      <span class="min-w-0 flex-1 truncate font-mono text-muted">{{
-        server().connection.host
-      }}</span>
-      <!-- Reste visible pendant toute la session. -->
-      @if (clear()) {
-        <span
-          class="flex shrink-0 items-center gap-1 text-warn"
-          title="Tout ce qui circule peut être lu sur le réseau, mots de passe compris."
-        >
-          <svg lucideLockOpen [size]="12"></svg>Non chiffré
+    @if (!bare()) {
+      <!-- La couleur de l'environnement reste visible pendant toute la session. -->
+      <div
+        class="h-[3px] shrink-0 bg-current"
+        [class]="color()"
+        [class.opacity-50]="!focused()"
+      ></div>
+      <header class="group flex h-7 shrink-0 items-center gap-2 pr-2 pl-3.5 text-xs">
+        <span class="truncate font-semibold" [class.text-muted]="!focused()">{{
+          server().connection.name
+        }}</span>
+        <span class="min-w-0 flex-1 truncate font-mono text-muted">{{
+          server().connection.host
+        }}</span>
+        <!-- Reste visible pendant toute la session. -->
+        @if (clear()) {
+          <span
+            class="flex shrink-0 items-center gap-1 text-warn"
+            title="Tout ce qui circule peut être lu sur le réseau, mots de passe compris."
+          >
+            <svg lucideLockOpen [size]="12"></svg>Non chiffré
+          </span>
+        }
+        <span class="flex shrink-0 items-center gap-1.5 text-muted" role="status">
+          <span class="size-2 rounded-full" [class]="status().dot"></span>{{ status().label }}
         </span>
-      }
-      <span class="flex shrink-0 items-center gap-1.5 text-muted" role="status">
-        <span class="size-2 rounded-full" [class]="status().dot"></span>{{ status().label }}
-      </span>
-      <button
-        type="button"
-        class="flex size-5 items-center justify-center rounded-row text-muted opacity-0 group-hover:opacity-100 hover:bg-hover focus-visible:opacity-100"
-        [attr.aria-label]="'Fermer la session ' + server().connection.name"
-        (click)="sessions.closePane(pane().id)"
-      >
-        <svg lucideX [size]="13"></svg>
-      </button>
-    </header>
+        <button
+          type="button"
+          class="flex size-5 items-center justify-center rounded-row text-muted opacity-0 group-hover:opacity-100 hover:bg-hover focus-visible:opacity-100"
+          [attr.aria-label]="'Fermer la session ' + server().connection.name"
+          (click)="sessions.closePane(pane().id)"
+        >
+          <svg lucideX [size]="13"></svg>
+        </button>
+      </header>
+    }
     <ng-content />
     @if (panel(); as kind) {
       <div
-        class="absolute inset-0 top-[31px] flex overflow-y-auto p-3"
+        class="absolute inset-0 flex overflow-y-auto p-3"
+        [class.top-[31px]]="!bare()"
         [class.items-end]="kind === 'ended'"
         [class.pointer-events-none]="kind === 'ended'"
         (mousedown)="keepFocus($event)"
@@ -144,15 +147,17 @@ export class PaneFrame {
   readonly pane = input.required<Pane>();
   readonly visible = input.required<boolean>();
   readonly focused = input.required<boolean>();
+  /** Sans l'en-tête, en plein écran. Le contenu montre alors lui-même le serveur. */
+  readonly bare = input(false);
 
   protected readonly session = computed(() => this.pane().session);
   protected readonly server = computed(() => this.pane().server());
-  protected readonly color = computed(() =>
+  readonly color = computed(() =>
     serverClass(this.server().connection.color, this.server().folder),
   );
 
   /** VNC peut être protégé par TLS, ou jusqu'à un bastion : on ne le sait qu'une fois connecté. */
-  protected readonly clear = computed(() => {
+  readonly clear = computed(() => {
     const { protocol } = this.server().connection;
     const info = this.session().status() === 'connected' ? this.session().info() : null;
     return (

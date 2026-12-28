@@ -24,6 +24,10 @@ export class DesktopWindow {
     return this.window.toggleMaximize();
   }
 
+  setFullscreen(on: boolean): Promise<void> {
+    return this.window.setFullscreen(on);
+  }
+
   close(): Promise<void> {
     return this.window.close();
   }

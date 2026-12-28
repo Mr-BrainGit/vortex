@@ -82,7 +82,7 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
       let next = 100;
       const vault = { exists: false, unlocked: false, recovery: false, ...core.vault };
       let secrets = core.secrets ?? [];
-      const events = new Map<string, number>();
+      const events = new Map<string, number[]>();
       const callbacks: ((message: unknown) => void)[] = [];
       const remote = core.remoteFiles ?? { '/home/admin': [] };
       const local = core.localFiles ?? { '/Users/moi': [] };
@@ -223,7 +223,8 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
                   error: null,
                 },
               },
-        'plugin:event|listen': ({ event, handler }) => void events.set(event, handler),
+        'plugin:event|listen': ({ event, handler }) =>
+          void events.set(event, [...(events.get(event) ?? []), handler]),
         sessions_broadcast: () => [],
         session_history_get: () => core.history ?? [],
         workspaces_get: () => core.workspaces ?? [],
@@ -275,13 +276,17 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
           recipe.kind === 'passphrase' ? 'abeille-bijou-cactus-dauphin' : 'x7!generated-secret',
         'plugin:dialog|message': () => core.answer ?? 'Annuler',
         'plugin:window|is_maximized': () => false,
-        'plugin:window|is_fullscreen': () => false,
+        'plugin:window|is_fullscreen': () => fullscreen,
+        'plugin:window|set_fullscreen': ({ value }) => {
+          fullscreen = value;
+        },
       };
+      let fullscreen = false;
       Object.assign(window, {
         calls,
         /** Événement envoyé par le cœur à toute la fenêtre. */
         fire: (event: string, payload: unknown) =>
-          callbacks[events.get(event) ?? -1]?.({ event, id: 0, payload }),
+          events.get(event)?.forEach((id) => callbacks[id]({ event, id: 0, payload })),
         /** Fait parler le serveur : un texte est la sortie du terminal, un objet est un événement. */
         emit: (id: string, message: unknown) =>
           sessions.get(id)?.(

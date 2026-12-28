@@ -4,9 +4,14 @@ import {
   LucideClipboardPaste,
   LucideEye,
   LucideKeyboard,
+  LucideMaximize,
+  LucideMinimize,
+  LucideMonitorCog,
   LucideScaling,
 } from '@lucide/angular';
+import { Actions } from '../../core/actions/actions';
 import type { Pane } from '../../core/sessions/sessions';
+import { FullScreen } from '../../core/window/full-screen';
 import { Button } from '../../shared/ui/button';
 import { ScreenViews } from './screen-view';
 
@@ -19,6 +24,9 @@ import { ScreenViews } from './screen-view';
     LucideClipboardPaste,
     LucideEye,
     LucideKeyboard,
+    LucideMaximize,
+    LucideMinimize,
+    LucideMonitorCog,
     LucideScaling,
   ],
   host: { class: 'flex items-center gap-2' },
@@ -75,12 +83,50 @@ import { ScreenViews } from './screen-view';
     >
       <svg lucideScaling [size]="16" [class.text-accent-ink]="view().fit()"></svg>
     </button>
+    @if (ready && view().misfit()) {
+      <button
+        appButton
+        type="button"
+        aria-label="Ajuster la taille du bureau"
+        title="Se reconnecter pour donner au bureau la taille de la place disponible"
+        (click)="views.refit(pane())"
+      >
+        <svg lucideMonitorCog [size]="16"></svg>{{ full() ? 'Ajuster' : '' }}
+      </button>
+    }
+    <button
+      appButton
+      type="button"
+      [attr.aria-label]="full() ? 'Quitter le plein écran' : 'Plein écran'"
+      [title]="
+        (full() ? 'Quitter le plein écran' : 'Plein écran') +
+        ' (' +
+        actions.keys('fullscreen') +
+        ')'
+      "
+      (click)="toggleFull()"
+    >
+      @if (full()) {
+        <svg lucideMinimize [size]="16"></svg>Quitter
+      } @else {
+        <svg lucideMaximize [size]="16"></svg>
+      }
+    </button>
   `,
 })
 export class ScreenToolbar {
   protected readonly views = inject(ScreenViews);
+  protected readonly actions = inject(Actions);
+  private readonly fullScreen = inject(FullScreen);
   readonly pane = input.required<Pane>();
   protected readonly view = computed(() => this.views.view(this.pane()));
+
+  protected readonly full = computed(() => this.fullScreen.pane() === this.pane().id);
+
+  protected toggleFull(): void {
+    this.actions.run('fullscreen');
+    this.view().remote()?.focus();
+  }
 
   protected ctrlAltDel(): void {
     const remote = this.view().remote();

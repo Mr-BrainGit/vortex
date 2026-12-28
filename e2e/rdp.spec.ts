@@ -95,3 +95,63 @@ test('RDP : le formulaire ne demande que ce qui sert', async ({ page }) => {
   const [{ draft }] = (await received(page, 'connection_save')) as { draft: Connection }[];
   expect(draft).toMatchObject({ protocol: 'rdp', port: 3389, authMethod: 'password' });
 });
+
+test('RDP : le bureau occupe seul tout l’écran, et la sortie reste à portée', async ({ page }) => {
+  await connect(page);
+  await say(page, CONNECTED, -1, 'screen_open');
+  // Un bureau de 8 × 8 points, que ce serveur n'agrandit pas.
+  const hello = [0, 8, 0, 8, 32, 24, 0, 1, 0, 1, 0, 1, 0, 1, 16, 8, 0, 0, 0, 0, 0, 0, 0, 0];
+  await say(page, String.fromCharCode(...hello), -1, 'screen_open');
+  const target = page.getByRole('application', { name: 'Écran de poste' });
+  const window = () => received(page, 'plugin:window|set_fullscreen');
+  const bar = page.getByRole('toolbar', { name: 'Plein écran' });
+
+  await page.getByRole('button', { name: 'Plein écran', exact: true }).click();
+  const { width, height } = page.viewportSize()!;
+  await expect.poll(() => target.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+  await expect
+    .poll(async () => (await received(page, 'session_resize')).at(-1)?.['size'])
+    .toEqual({ columns: width, rows: height });
+  expect(await window()).toMatchObject([{ value: true }]);
+  await expect(bar).toContainText('poste');
+  // Elle s'efface, puis revient par le bord du haut.
+  await expect(bar).toHaveCount(0, { timeout: 8000 });
+  await page.mouse.move(300, 300);
+  await page.mouse.move(300, 1);
+  await expect(bar).toBeVisible();
+  await page.screenshot({ path: process.env['PHOTO'] ?? 'test-results/plein-ecran.png' });
+  await page.mouse.move(300, 400);
+  await expect(bar).toHaveCount(0);
+
+  // Le clavier appartient au serveur, sauf pour sortir.
+  await target.locator('canvas').focus();
+  await page.keyboard.press('Escape');
+  expect(await window()).toHaveLength(1);
+  await page.keyboard.press('Control+Shift+Enter');
+  await expect.poll(window).toMatchObject([{ value: true }, { value: false }]);
+  await expect.poll(async () => (await target.boundingBox())!.width).toBeLessThan(width);
+  await page.keyboard.press('Control+Shift+Enter');
+  await expect(bar).toBeVisible();
+
+  // Le bouton vert de macOS en fait sortir aussi.
+  const native = (value: boolean) =>
+    page.evaluate(async (value) => {
+      const { __TAURI_INTERNALS__: core, fire } = globalThis as unknown as {
+        __TAURI_INTERNALS__: { invoke: (name: string, args: object) => Promise<unknown> };
+        fire: (event: string, payload: unknown) => void;
+      };
+      await core.invoke('plugin:window|set_fullscreen', { value });
+      fire('tauri://resize', { width: 1, height: 1 });
+    }, value);
+  await native(true);
+  await expect(bar).toBeVisible();
+  await native(false);
+  await expect(bar).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plein écran', exact: true }).click();
+
+  // Le serveur a gardé sa taille : Vortex propose de se reconnecter.
+  await bar.getByRole('button', { name: 'Ajuster la taille du bureau' }).click();
+  expect(await received(page, 'plugin:dialog|message')).toHaveLength(1);
+  await bar.getByRole('button', { name: 'Quitter le plein écran' }).click();
+  await expect(bar).toHaveCount(0);
+});

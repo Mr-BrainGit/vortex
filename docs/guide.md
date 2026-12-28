@@ -115,7 +115,11 @@ Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur
   bastion demande ensuite la cible à l'écran, si besoin.
 - **Certificat.** Un PC Windows présente le plus souvent un certificat que votre ordinateur ne connaît pas. Vortex montre
   son empreinte et attend votre accord avant d'envoyer le mot de passe. Il redemande si le certificat change.
-- **Taille.** Le bureau prend la taille du panneau et la suit, si le serveur le permet.
+- **Plein écran.** Le bouton « Plein écran », ou ⌃⌘F sur Mac et Ctrl+Maj+Entrée ailleurs, laisse le bureau seul sur tout
+  l'écran. Touchez le haut de l'écran avec la souris pour retrouver les boutons et « Quitter ». Le même raccourci en
+  fait sortir. Échap va au serveur. Ce mode existe aussi pour VNC.
+- **Taille.** Le bureau prend la taille du panneau et la suit, si le serveur le permet. Sinon, un bouton propose de se
+  reconnecter à la bonne taille.
 - **Clavier.** Les caractères arrivent tels que vous les tapez. Pour les raccourcis, Vortex annonce au serveur la
   disposition de la langue de votre système.
 - **Copier et coller.** Comme en VNC, un bouton envoie votre presse-papiers et un autre récupère le texte copié là-bas. Les
@@ -205,6 +209,7 @@ que vous avez l'autorisation de tester.
 | Nouvelle connexion              | ⌘N            | Ctrl+Maj+N          |
 | Réglages                        | ⌘,            | Ctrl+,              |
 | Masquer la barre latérale       | ⌃⌘S           | Ctrl+Maj+B          |
+| Plein écran                     | ⌃⌘F           | Ctrl+Maj+Entrée     |
 | Diviser à droite                | ⇧⌘D           | Ctrl+Maj+D          |
 | Diviser en bas                  | ⇧⌘S           | Ctrl+Maj+S          |
 | Passer au panneau voisin        | ⌥⌘ et flèches | Ctrl+Maj et flèches |

@@ -262,7 +262,8 @@ fn config(user: &str, password: &str, desktop_size: DesktopSize) -> Config {
             codecs,
             drawing_orders: false,
         }),
-        client_build: 0,
+        // Sous 420, WALLIX nous croit trop ancien pour changer de taille et ferme la session.
+        client_build: 18363,
         client_name: "Vortex".to_owned(),
         client_dir: String::new(),
         platform: MajorPlatformType::UNSPECIFIED,

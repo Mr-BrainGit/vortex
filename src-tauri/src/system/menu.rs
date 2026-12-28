@@ -58,7 +58,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&action("secrets", "Secrets", Some("Cmd+4"))?)
         .item(&action("toolbox", "Boîte à outils", Some("Cmd+5"))?)
         .separator()
-        .item(&Item::fullscreen(app, Some("Plein écran"))?)
+        .item(&action("fullscreen", "Plein écran", Some("Ctrl+Cmd+F"))?)
         .build()?;
 
     let session = SubmenuBuilder::new(app, "Session")

@@ -18,6 +18,8 @@ export class ScreenView {
   readonly watching = signal(false);
   /** Dernier texte copié sur le serveur. Il ne rejoint le presse-papiers qu'à la demande. */
   readonly copied = signal('');
+  /** Le bureau n'a pas la taille du panneau : le serveur a gardé celle de l'ouverture. */
+  readonly misfit = signal(false);
   readonly remote = signal<RemoteScreen | null>(null);
 }
 
@@ -39,6 +41,22 @@ export class ScreenViews {
       const text = await this.native.paste();
       if (text) view.remote()?.paste(text);
       view.remote()?.focus();
+    } catch (cause) {
+      this.notices.report(cause);
+    }
+  }
+
+  /** Certains serveurs, dont des bastions, ne choisissent la taille du bureau qu'à l'ouverture. */
+  async refit(pane: Pane): Promise<void> {
+    try {
+      const agreed = await this.native.confirm(
+        'Se reconnecter pour ajuster la taille ?',
+        'Ce serveur garde la taille choisie à l’ouverture. Vortex va couper la connexion, puis la rouvrir à la taille actuelle. Un bastion peut vous demander de vous identifier de nouveau.',
+        'Se reconnecter',
+      );
+      if (!agreed) return;
+      pane.session.close();
+      await pane.session.connect();
     } catch (cause) {
       this.notices.report(cause);
     }

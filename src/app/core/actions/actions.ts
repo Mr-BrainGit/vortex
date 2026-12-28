@@ -10,6 +10,7 @@ import {
   LucideFolderPlus,
   LucideLayers,
   LucideLock,
+  LucideMaximize,
   LucidePanelLeft,
   LucidePlus,
   LucideRefreshCw,
@@ -29,6 +30,7 @@ import { AppStore } from '../state/app.store';
 import { Editors } from '../state/editors';
 import { SidebarState } from '../state/sidebar-state';
 import { DesktopWindow } from '../window/desktop-window';
+import { FullScreen } from '../window/full-screen';
 import { LibraryActions } from './library-actions';
 import type { Side } from '../sessions/layout';
 import { ALL_SECTIONS } from './sections';
@@ -54,6 +56,7 @@ const MAC_KEYS: Readonly<Record<string, string>> = {
   toolbox: '⌘5',
   settings: '⌘,',
   'toggle-sidebar': '⌃⌘S',
+  fullscreen: '⌃⌘F',
   search: '⌘K',
   'split-right': '⇧⌘D',
   'split-down': '⇧⌘S',
@@ -71,6 +74,7 @@ const OTHER_KEYS: Readonly<Record<string, string>> = {
   'new-connection': 'Ctrl+Maj+N',
   settings: 'Ctrl+,',
   'toggle-sidebar': 'Ctrl+Maj+B',
+  fullscreen: 'Ctrl+Maj+Entrée',
   search: 'Ctrl+Maj+K',
   'split-right': 'Ctrl+Maj+D',
   'split-down': 'Ctrl+Maj+S',
@@ -95,6 +99,7 @@ const SHIFTED: Readonly<Record<string, string>> = {
   KeyW: 'close-pane',
   KeyP: 'send-password',
   KeyE: 'session-files',
+  Enter: 'fullscreen',
 };
 const ARROWS: Readonly<Record<string, Side>> = {
   ArrowLeft: 'left',
@@ -115,6 +120,8 @@ export class Actions {
   private readonly api = inject(CoreApi);
   private readonly notices = inject(Notices);
   private readonly window = inject(DesktopWindow);
+
+  private readonly fullScreen = inject(FullScreen);
 
   readonly paletteOpen = signal(false);
 
@@ -149,6 +156,12 @@ export class Actions {
       keys: this.keys('toggle-sidebar'),
       run: () => this.sidebar.toggle(),
     },
+    this.action(
+      'fullscreen',
+      this.fullScreen.on() ? 'Quitter le plein écran' : 'Plein écran',
+      LucideMaximize,
+      () => this.fullScreen.toggle(),
+    ),
   ]);
 
   /** Les outils un par un. La palette ne les propose qu'une fois la recherche commencée. */
@@ -178,6 +191,17 @@ export class Actions {
     this.list()
       .find((action) => action.id === id)
       ?.run();
+  }
+
+  /** Un écran distant garde toutes les touches pour le serveur, sauf celles qui en font sortir. */
+  leavesScreen(event: KeyboardEvent): boolean {
+    return this.store.isMac()
+      ? event.ctrlKey && event.metaKey && !event.altKey && !event.shiftKey && event.code === 'KeyF'
+      : event.ctrlKey &&
+          event.shiftKey &&
+          !event.altKey &&
+          !event.metaKey &&
+          event.code === 'Enter';
   }
 
   /** Sur Mac, la barre de menus native capte déjà les autres raccourcis. */
