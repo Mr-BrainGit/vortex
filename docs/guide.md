@@ -127,7 +127,8 @@ Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur
   faire, et de même dans l'autre sens. Sur Mac, ⌘C, ⌘X, ⌘V, ⌘A et ⌘Z y deviennent Ctrl+C, Ctrl+X, etc. Un mot de passe
   signalé comme tel par Vortex ou votre gestionnaire ne part pas tout seul : cliquez sur « Envoyer le presse-papiers ».
   Les images, les fichiers et les textes de plus de 4 Mo ne passent pas. Un bastion peut interdire l'échange dans un sens
-  ou dans les deux : Vortex le signale quand vous collez. Le partage se coupe dans les réglages, « Bureau à distance ».
+  ou dans les deux : Vortex le signale quand vous collez.
+  Une ligne du journal dit ce qui a été annoncé ou demandé, jamais le texte. Le partage se coupe dans les réglages, « Bureau à distance ».
 - **Autres touches de Mac.** ⌘ seule reste la touche Windows.
 - **Pas repris :** le son, les imprimantes, les disques, plusieurs écrans et les passerelles RD Gateway. Un bastion SSH
   fonctionne.

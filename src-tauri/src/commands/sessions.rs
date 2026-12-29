@@ -133,6 +133,7 @@ pub fn screen_clipboard(state: State<'_, AppState>, id: String, active: bool) ->
         Found::Withheld => (None, ClipboardOffer::Withheld),
         Found::Nothing => (None, ClipboardOffer::Nothing),
     };
+    tracing::debug!(?offer, "presse-papiers lu pour un bureau distant");
     state.sessions.share(&id, Share::On(text))?;
     Ok(offer)
 }

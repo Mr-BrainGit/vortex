@@ -21,8 +21,10 @@ pub enum Note {
     /// Ce qui était proposé est refusé.
     Refused,
     Accepted,
-    /// Du texte a été copié sur le serveur.
-    TextAvailable,
+    /// Une copie a été faite sur le serveur.
+    Copy {
+        text: bool,
+    },
     /// Le serveur colle le texte proposé.
     TextWanted(ClipboardFormatId),
     Text(String),
@@ -70,9 +72,7 @@ impl CliprdrBackend for Board {
     fn on_process_negotiated_capabilities(&mut self, _: ClipboardGeneralCapabilityFlags) {}
 
     fn on_remote_copy(&mut self, formats: &[ClipboardFormat]) {
-        if formats.iter().any(|format| format.id == TEXT) {
-            self.note(Note::TextAvailable);
-        }
+        self.note(Note::Copy { text: formats.iter().any(|format| format.id == TEXT) });
     }
 
     fn on_format_data_request(&mut self, request: FormatDataRequest) {

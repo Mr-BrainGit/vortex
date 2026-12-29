@@ -118,6 +118,45 @@ test('RDP : copier et coller marchent sans bouton', async ({ page }) => {
   await expect(page.getByText('n’envoie pas un mot de passe')).toBeVisible();
 });
 
+test('RDP : ⌘ devient Ctrl pour coller, et n’ouvre rien en changeant d’application', async ({
+  page,
+}) => {
+  await open(page, { ...core, platform: 'macos' }, 'connexions');
+  await page.getByRole('row', { name: /^poste / }).dblclick();
+  await say(page, CONNECTED, -1, 'screen_open');
+  const hello = [0, 8, 0, 8, 32, 24, 0, 1, 0, 1, 0, 1, 0, 1, 16, 8, 0, 0, 0, 0, 0, 0, 0, 0];
+  await say(page, String.fromCharCode(...hello), -1, 'screen_open');
+  await expect(page.locator('app-screen-pane canvas')).toBeFocused();
+  /** Touches reçues par le serveur : symbole, puis appui ou non. */
+  const keys = () =>
+    page.evaluate(() =>
+      (globalThis as unknown as { calls: { name: string; args: unknown }[] }).calls
+        .filter(({ name }) => name === 'screen_send')
+        // Plusieurs messages de touche, de huit octets, peuvent partir ensemble.
+        .flatMap(({ args }) => {
+          const all = [...(args as Uint8Array)];
+          return Array.from({ length: all.length / 8 }, (_, at) => all.slice(at * 8, at * 8 + 8));
+        })
+        .filter(([kind]) => kind === 4)
+        .map((bytes) => `${((bytes[6] << 8) | bytes[7]).toString(16)}${bytes[1] ? '+' : '-'}`)
+        .join(' '),
+    );
+  await page.keyboard.press('Meta+v');
+  await expect.poll(keys).toBe('ffe3+ 76+ 76- ffe3-');
+  // Le texte est relu juste avant les touches.
+  const names = await page.evaluate(() =>
+    (globalThis as unknown as { calls: { name: string }[] }).calls.map(({ name }) => name),
+  );
+  expect(names.lastIndexOf('screen_clipboard')).toBeLessThan(names.lastIndexOf('screen_send'));
+
+  // ⌘Tab : la fenêtre perd le clavier avant que ⌘ remonte.
+  await page.keyboard.down('Meta');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.keyboard.up('Meta');
+  await page.keyboard.press('Meta');
+  await expect.poll(keys).toBe('ffe3+ 76+ 76- ffe3- ffeb+ ffeb-');
+});
+
 test('RDP : le formulaire ne demande que ce qui sert', async ({ page }) => {
   await open(page, core, 'connexions');
   await page.getByRole('button', { name: 'Nouvelle connexion' }).first().click();

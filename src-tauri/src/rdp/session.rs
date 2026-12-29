@@ -54,6 +54,8 @@ struct Live<'a> {
     /// Le texte demandé au serveur ira dans le presse-papiers d'ici.
     taking: bool,
     refused: bool,
+    /// Aucune copie n'a été faite là-bas depuis la dernière annonce.
+    ours: bool,
     /// Le serveur a déjà demandé un texte.
     taken: bool,
     sink: &'a dyn Sink,
@@ -114,6 +116,7 @@ impl Screen {
             sharing: false,
             taking: false,
             refused: false,
+            ours: false,
             taken: false,
             sink,
         };
@@ -330,21 +333,24 @@ impl Live<'_> {
     async fn share(&mut self, share: Share) -> Step {
         self.sharing = matches!(share, Share::On(_));
         match share {
-            Share::On(Some(text))
-                if self.seen.as_ref().is_none_or(|seen| **seen != text.replace("\r\n", "\n")) =>
-            {
-                self.offer(text).await
+            Share::On(Some(text)) => {
+                let known = self.seen.as_ref().is_some_and(|seen| **seen == text.replace("\r\n", "\n"));
+                // Une annonce restée sans suite est refaite : le serveur a pu ne pas être prêt.
+                if known && (self.taken || !self.ours) { Ok(()) } else { self.offer(text).await }
             }
             _ => Ok(()),
         }
     }
 
     fn state(&self, state: ClipboardState) {
+        tracing::debug!(?state, "presse-papiers partagé");
         self.sink.event(SessionEvent::Clipboard { state });
     }
 
     async fn list(&mut self) -> Step {
+        tracing::debug!(text = self.offered.is_some(), "presse-papiers annoncé au bureau distant");
         self.unannounced = false;
+        self.ours = self.offered.is_some();
         let formats: &[ClipboardFormat] =
             if self.offered.is_some() { &[ClipboardFormat::new(TEXT)] } else { &[] };
         self.exchange(|board| board.initiate_copy(formats)).await
@@ -376,11 +382,17 @@ impl Live<'_> {
                 }
                 Ok(())
             }
-            Note::TextAvailable => {
+            Note::Copy { text } => {
+                tracing::debug!(text, "copie faite sur le bureau distant");
+                self.ours = false;
+                if !text {
+                    return Ok(());
+                }
                 self.taking = self.sharing;
                 self.exchange(|board| board.initiate_paste(TEXT)).await
             }
             Note::TextWanted(format) => {
+                tracing::debug!(?format, "texte demandé par le bureau distant");
                 if !std::mem::replace(&mut self.taken, true) {
                     self.state(ClipboardState::Taken);
                 }

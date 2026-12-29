@@ -75,8 +75,12 @@ impl SecretClipboard {
         if concealed() {
             return Found::Withheld;
         }
-        let Ok(text) = Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) else {
-            return Found::Nothing;
+        let text = match Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
+            Ok(text) => text,
+            Err(error) => {
+                tracing::debug!(%error, "aucun texte lu dans le presse-papiers");
+                return Found::Nothing;
+            }
         };
         let text = Secret::new(text);
         if self.current().copied.as_ref() == Some(&text) {
