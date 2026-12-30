@@ -72,7 +72,8 @@
     <h2>Gardez vos serveurs, changez d’outil.</h2>
     <p>Vortex lit votre configuration SSH et vos sessions SSH, RDP et VNC de MobaXterm, repère les doublons et vous laisse choisir. Aucun mot de passe n’est repris, et le fichier d’origine reste intact.</p>
     <dl>
-      <div><dt>Des dossiers qui transmettent leurs réglages</dt><dd>Utilisateur, clé et bastion se définissent une fois. La couleur du dossier distingue la production du reste.</dd></div>
+      <div><dt>Des dossiers qui transmettent leurs réglages</dt><dd>Utilisateur, clé et bastion se définissent une fois, pour tous les serveurs du dossier.</dd></div>
+      <div><dt>Neuf couleurs pour se repérer</dt><dd>Un clic droit colore un dossier, une connexion ou un onglet. Le dossier donne sa couleur à ses serveurs, et leurs onglets la portent : la production ne se confond plus avec le reste.</dd></div>
       <div><dt>Une recherche qui connecte</dt><dd>Ouvrez la recherche, tapez trois lettres, validez. Le terminal s’ouvre.</dd></div>
     </dl>
   </div>
@@ -132,7 +133,7 @@
 <section class="fichiers" id="fichiers" data-ton="ciel">
   <div class="entete">
     <h2>D’une machine à l’autre, d’un glissement.</h2>
-    <p>Votre ordinateur à gauche, le serveur à droite. L’explorateur SFTP passe par la connexion du terminal : pas de nouvelle identification.</p>
+    <p>Votre ordinateur à gauche, le serveur à droite. L’explorateur SFTP passe par la connexion du terminal : pas de nouvelle identification. Un dossier de 3 000 fichiers s’ouvre en 0,24 seconde, mesuré avec un serveur à 30 ms.</p>
   </div>
   <div class="plans">
     <img class="fenetre" loading="lazy" src="assets/captures/fichiers.webp" srcset="assets/captures/fichiers-petit.webp 1160w, assets/captures/fichiers.webp 2320w" sizes="(max-width: 900px) 100vw, 1200px" width="2320" height="1450" alt="L’explorateur de fichiers : le dossier local à gauche, celui du serveur web-01 à droite, et un envoi en cours en bas.">
@@ -189,8 +190,8 @@
     <article data-ton="indigo">
       <div>
         <h3>RDP</h3>
-        <p>Le bureau d’un ordinateur Windows, ou d’un serveur Linux avec xrdp, prend la taille de l’onglet ou passe en plein écran. Vortex traverse aussi les bastions WALLIX.</p>
-        <p class="limite">Essayé avec xrdp, FreeRDP et la version libre du bastion WALLIX, pas encore avec un vrai PC Windows. Le son, les disques et les imprimantes ne sont pas repris.</p>
+        <p>Le bureau d’un ordinateur Windows, ou d’un serveur Linux avec xrdp, prend la taille de l’onglet ou passe en plein écran. Un texte copié d’un côté se colle de l’autre. Vortex traverse aussi les bastions WALLIX.</p>
+        <p class="limite">Essayé avec xrdp, FreeRDP et la version libre du bastion WALLIX, pas encore avec un vrai PC Windows. Un bastion peut bloquer le copier-coller. Le son, les disques et les imprimantes ne sont pas repris.</p>
       </div>
       <img class="fenetre" loading="lazy" src="assets/captures/bureau-rdp.webp" srcset="assets/captures/bureau-rdp-petit.webp 1160w, assets/captures/bureau-rdp.webp 2320w" sizes="(max-width: 860px) 100vw, 860px" width="2320" height="1450" alt="Le bureau d’un poste de comptabilité ouvert dans un onglet de Vortex, avec un tableau des stocks et un graphique des ventes.">
     </article>
