@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::validation::{self as check, Text};
-use super::{Database, connections, new_id, now};
+use super::{Color, Database, connections, new_id, now};
 use crate::error::{AppError, AppResult};
 
 const MAX_TABS: usize = 50;
@@ -41,6 +41,9 @@ pub enum SavedLayout {
 #[ts(export)]
 pub struct SavedTab {
     pub name: Option<String>,
+    /// Absente des espaces enregistrés avant la version 0.2.2.
+    #[serde(default)]
+    pub color: Option<Color>,
     pub layout: SavedLayout,
 }
 
@@ -138,8 +141,8 @@ impl Database {
             })?
             .collect::<Result<_, _>>()?;
         let keep = |tab: SavedTab| {
-            let layout = tab.layout.keep(&|id| known.contains(id))?;
-            Some(SavedTab { name: tab.name, layout })
+            let layout = tab.layout.clone().keep(&|id| known.contains(id))?;
+            Some(SavedTab { layout, ..tab })
         };
         Ok(rows
             .into_iter()
@@ -186,9 +189,10 @@ mod tests {
         let tabs = [
             SavedTab {
                 name: Some("Cluster".into()),
+                color: Some(Color::Violet),
                 layout: split(pane(&ids[0]), split(pane(&ids[1]), pane(&ids[2]), 0.5), 0.4),
             },
-            SavedTab { name: None, layout: pane(&ids[1]) },
+            SavedTab { name: None, color: None, layout: pane(&ids[1]) },
         ];
         let id = db.save_workspace(None, " Production ", &tabs).unwrap();
         assert_eq!(db.workspaces().unwrap()[0].tabs, tabs);
@@ -203,9 +207,16 @@ mod tests {
     }
 
     #[test]
+    fn un_espace_d_une_ancienne_version_se_lit_sans_couleur() {
+        let old = r#"[{"name":"web","layout":{"kind":"pane","connectionId":"a"}}]"#;
+        let tabs: Vec<SavedTab> = serde_json::from_str(old).unwrap();
+        assert_eq!(tabs, [SavedTab { name: Some("web".into()), color: None, layout: pane("a") }]);
+    }
+
+    #[test]
     fn une_disposition_incoherente_est_refusee() {
         let db = Database::in_memory().unwrap();
-        let tab = |layout| [SavedTab { name: None, layout }];
+        let tab = |layout| [SavedTab { name: None, color: None, layout }];
         assert!(db.save_workspace(None, "x", &[]).is_err());
         assert!(db.save_workspace(None, "x", &tab(split(pane("a"), pane("b"), 1.5))).is_err());
         let many = (0..MAX_PANES).fold(pane("a"), |layout, _| split(layout, pane("a"), 0.5));

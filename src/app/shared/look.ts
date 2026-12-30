@@ -10,6 +10,7 @@ import {
   LucideServer,
   LucideShield,
 } from '@lucide/angular';
+import { COLOR_NAMES } from '../core/actions/color-menu';
 import type { AuthMethod } from '../core/ipc/bindings/AuthMethod';
 import type { Color } from '../core/ipc/bindings/Color';
 import type { Environment } from '../core/ipc/bindings/Environment';
@@ -46,10 +47,13 @@ const ENVIRONMENT_TEXT: Readonly<Record<Environment, string>> = {
 
 const COLOR_TEXT: Readonly<Record<Color, string>> = {
   red: 'text-danger',
+  orange: 'text-orange',
   amber: 'text-warn',
   green: 'text-ok',
   teal: 'text-dev',
+  blue: 'text-blue',
   violet: 'text-personal',
+  pink: 'text-pink',
   grey: 'text-muted',
 };
 
@@ -71,14 +75,11 @@ export const ENVIRONMENTS: readonly Choice<Environment>[] = [
   { value: 'personal', label: 'Personnel' },
 ];
 
-export const COLORS: readonly Choice<Color>[] = [
-  { value: 'red', label: 'Rouge' },
-  { value: 'amber', label: 'Ambre' },
-  { value: 'green', label: 'Vert' },
-  { value: 'teal', label: 'Turquoise' },
-  { value: 'violet', label: 'Violet' },
-  { value: 'grey', label: 'Gris' },
-];
+export const COLORS: readonly Choice<Color>[] = Object.entries(COLOR_NAMES).map(
+  ([value, label]) => ({ value: value as Color, label }),
+);
+
+export const colorClass = (color: Color) => COLOR_TEXT[color];
 
 export const ICON_CHOICES: readonly Choice<Icon>[] = [
   { value: 'server', label: 'Serveur' },
@@ -97,7 +98,7 @@ export const environmentClass = (environment: Environment | null) =>
 export const folderIcon = (folder: FolderNode) => (folder.icon ? ICONS[folder.icon] : LucideFolder);
 
 export const folderClass = (folder: FolderNode) =>
-  folder.color ? COLOR_TEXT[folder.color] : environmentClass(folder.environment);
+  folder.tint ? COLOR_TEXT[folder.tint] : environmentClass(folder.environment);
 
 /** Sans choix propre, une connexion prend la couleur de son dossier. */
 export const serverClass = (color: Color | null, folder: FolderNode | null) =>

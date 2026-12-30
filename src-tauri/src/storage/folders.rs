@@ -22,7 +22,10 @@ text_enum! {
 
 text_enum! {
     /// Couleurs du design system, lisibles dans les deux thèmes.
-    Color { Red = "red", Amber = "amber", Green = "green", Teal = "teal", Violet = "violet", Grey = "grey" }
+    Color {
+        Red = "red", Orange = "orange", Amber = "amber", Green = "green", Teal = "teal", Blue = "blue",
+        Violet = "violet", Pink = "pink", Grey = "grey",
+    }
 }
 
 text_enum! {
@@ -79,6 +82,8 @@ pub struct FolderNode {
     pub environment: Option<Environment>,
     pub own_environment: Option<Environment>,
     pub color: Option<Color>,
+    /// Couleur affichée : la sienne, sinon celle du dossier parent. Vide si l'environnement la donne.
+    pub tint: Option<Color>,
     pub icon: Option<Icon>,
     pub depth: u32,
     pub connection_count: u32,
@@ -301,6 +306,7 @@ pub(super) fn all(connection: &Connection) -> AppResult<Vec<FolderNode>> {
                 environment: row.get(3)?,
                 own_environment: row.get(4)?,
                 color: row.get(5)?,
+                tint: None,
                 icon: row.get(6)?,
                 depth: row.get(7)?,
                 connection_count: row.get(8)?,
@@ -310,6 +316,7 @@ pub(super) fn all(connection: &Connection) -> AppResult<Vec<FolderNode>> {
         })?
         .collect::<Result<_, _>>()?;
     let mut known: HashMap<String, InheritedDefaults> = HashMap::new();
+    let mut tints: HashMap<String, Color> = HashMap::new();
     for folder in &mut folders {
         let above =
             folder.parent_id.as_ref().and_then(|parent| known.get(parent)).cloned().unwrap_or_default();
@@ -322,6 +329,12 @@ pub(super) fn all(connection: &Connection) -> AppResult<Vec<FolderNode>> {
             jump_connection_id: nearest(&folder.defaults.jump_connection_id, above.jump_connection_id),
         };
         known.insert(folder.id.clone(), folder.inherited.clone());
+        // Un environnement choisi ici dit plus qu'une couleur choisie au-dessus.
+        let above = folder.parent_id.as_ref().filter(|_| folder.own_environment.is_none());
+        folder.tint = folder.color.or_else(|| above.and_then(|parent| tints.get(parent)).copied());
+        if let Some(tint) = folder.tint {
+            tints.insert(folder.id.clone(), tint);
+        }
     }
     Ok(folders)
 }
@@ -382,6 +395,26 @@ mod tests {
         let folders = db.library().unwrap().folders;
         assert_eq!(folders.len(), 60);
         assert_eq!(folders[59].depth, 59);
+    }
+
+    #[test]
+    fn un_sous_dossier_prend_la_couleur_du_dossier_parent() {
+        let db = Database::in_memory().unwrap();
+        let save = |name: &str, parent: Option<&String>, color, environment| {
+            let parent_id = parent.cloned();
+            db.save_folder(
+                None,
+                FolderDraft { name: name.into(), parent_id, color, environment, ..Default::default() },
+            )
+            .unwrap()
+        };
+        let top = save("a", None, Some(Color::Blue), None);
+        let middle = save("b", Some(&top), None, None);
+        save("c", Some(&middle), None, None);
+        save("d", Some(&middle), Some(Color::Pink), None);
+        save("e", Some(&middle), None, Some(Environment::Production));
+        let tints: Vec<_> = db.library().unwrap().folders.iter().map(|f| f.tint).collect();
+        assert_eq!(tints, [Some(Color::Blue), Some(Color::Blue), Some(Color::Blue), Some(Color::Pink), None]);
     }
 
     fn folder(db: &Database, name: &str, parent: Option<&str>) -> String {

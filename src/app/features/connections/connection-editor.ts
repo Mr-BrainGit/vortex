@@ -14,11 +14,12 @@ import { VaultStore } from '../../core/state/vault.store';
 import { LibraryStore } from '../../core/state/library.store';
 import { DEFAULT_PORT, hasScreen, isFtp, overSsh } from '../../core/sessions/protocols';
 import { Session } from '../../core/sessions/session';
-import { AUTH_METHODS, COLORS, ICON_CHOICES, type Choice } from '../../shared/look';
+import { AUTH_METHODS, ICON_CHOICES, type Choice } from '../../shared/look';
 import { HostKeyChanged } from '../../shared/session/host-key-changed';
 import { SessionPrompt } from '../../shared/session/session-prompt';
 import { Button } from '../../shared/ui/button';
 import { Segmented } from '../../shared/ui/segmented';
+import { ColorPicker } from '../../shared/ui/color-picker';
 import { Select } from '../../shared/ui/select';
 import { Sheet } from '../../shared/ui/sheet';
 import { VaultGate } from '../../shared/vault/vault-gate';
@@ -70,6 +71,7 @@ const passwordOnly = (protocol: Protocol) => isFtp(protocol) || hasScreen(protoc
     LucideCircleCheck,
     LucideTriangleAlert,
     Segmented,
+    ColorPicker,
     Select,
     SerialFields,
     SessionPrompt,
@@ -109,7 +111,6 @@ export class ConnectionEditor {
     { value: 'iso-8859-15', label: 'ISO 8859-15' },
     { value: 'windows-1252', label: 'Windows-1252' },
   ];
-  protected readonly colors = COLORS;
   protected readonly icons = ICON_CHOICES;
 
   protected readonly busy = signal(false);

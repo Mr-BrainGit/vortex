@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "connection_duplicate",
     "connections_move",
     "connections_favorite",
+    "connections_color",
     "connections_delete",
     "folder_save",
     "folder_move",

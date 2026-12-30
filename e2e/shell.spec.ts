@@ -121,6 +121,7 @@ test('l’arborescence se parcourt au clavier', async ({ page }) => {
     environment: null,
     ownEnvironment: null,
     color: null,
+    tint: null,
     icon: null,
     connectionCount: 0,
     defaults: { username: null, keyPath: null, jumpConnectionId: null },

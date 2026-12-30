@@ -9,4 +9,8 @@ import type { InheritedDefaults } from "./InheritedDefaults";
  * `environment` est hérité du dossier parent quand `own_environment` est vide.
  * `connection_count` inclut les sous-dossiers.
  */
-export type FolderNode = { id: string, parentId: string | null, name: string, environment: Environment | null, ownEnvironment: Environment | null, color: Color | null, icon: Icon | null, depth: number, connectionCount: number, defaults: FolderDefaults, inherited: InheritedDefaults, };
+export type FolderNode = { id: string, parentId: string | null, name: string, environment: Environment | null, ownEnvironment: Environment | null, color: Color | null, 
+/**
+ * Couleur affichée : la sienne, sinon celle du dossier parent. Vide si l'environnement la donne.
+ */
+tint: Color | null, icon: Icon | null, depth: number, connectionCount: number, defaults: FolderDefaults, inherited: InheritedDefaults, };

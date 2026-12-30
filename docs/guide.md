@@ -133,11 +133,23 @@ Une connexion « RDP » ouvre le bureau d'un ordinateur Windows, ou d'un serveur
 - **Pas repris :** le son, les imprimantes, les disques, plusieurs écrans et les passerelles RD Gateway. Un bastion SSH
   fonctionne.
 
+## Se repérer par la couleur
+
+Le clic droit sur un dossier, une connexion ou un onglet propose « Couleur », avec neuf couleurs au choix.
+
+- **Dossier.** Ses sous-dossiers et ses connexions prennent sa couleur, sauf ceux qui ont la leur. Un sous-dossier qui a
+  son propre environnement garde la couleur de cet environnement.
+- **Connexion.** Sélectionnez-en plusieurs pour les colorer ensemble.
+- **Onglet.** Il prend la couleur de son serveur. Une couleur choisie sur l'onglet ne change pas la connexion, et un
+  espace de travail la garde.
+
+L'onglet affiché ressort par un fond plus clair, un nom en gras et un trait de sa couleur.
+
 ## Travailler dans le terminal
 
 - **Diviser.** Un onglet peut se diviser à droite ou en bas, sur le même serveur.
 - **Rechercher, effacer, exporter.** Ces actions sont dans le menu du clic droit et dans la recherche globale.
-- **Couleurs.** Vortex colore les dossiers, l'invite et la commande en cours. Il n'écrit aucun fichier sur le serveur.
+- **Couleurs du texte.** Vortex colore les dossiers, l'invite et la commande en cours. Il n'écrit aucun fichier sur le serveur.
   Un réglage permet de les couper.
 - **Collage.** Si un texte collé s'exécuterait aussitôt, Vortex le montre et demande votre accord.
 - **Envoi groupé.** Une même commande part vers plusieurs serveurs. Vous choisissez les serveurs, puis vous confirmez.

@@ -72,6 +72,7 @@ pub fn run() -> tauri::Result<()> {
             commands::library::connection_duplicate,
             commands::library::connections_move,
             commands::library::connections_favorite,
+            commands::library::connections_color,
             commands::library::connections_delete,
             commands::library::folder_save,
             commands::library::folder_move,

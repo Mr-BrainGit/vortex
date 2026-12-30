@@ -10,6 +10,7 @@ const folder = (id: string, name: string, parentId: string | null = null): Folde
   environment: null,
   ownEnvironment: null,
   color: null,
+  tint: null,
   icon: null,
   depth: parentId ? 1 : 0,
   connectionCount: 1,

@@ -156,6 +156,7 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
           return id ?? String(next++);
         },
         connections_move: ({ ids, folderId }) => change(ids, { folderId }),
+        connections_color: ({ ids, color }) => change(ids, { color }),
         connections_favorite: ({ ids, favorite }) => change(ids, { favorite }),
         connections_delete: ({ ids }) => {
           connections = connections.filter((c) => !ids.includes(c.id));
@@ -277,6 +278,18 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
         secret_copy_text: () => 30,
         password_generate: ({ recipe }) =>
           recipe.kind === 'passphrase' ? 'abeille-bijou-cactus-dauphin' : 'x7!generated-secret',
+        'plugin:menu|new': ({ options }) => {
+          menu = options.items;
+          return [1, 'menu'];
+        },
+        'plugin:menu|popup': () => undefined,
+        'plugin:resources|close': () => undefined,
+        folder_save: ({ id, draft }) => {
+          const found = folders.find((folder) => folder.id === id);
+          // Seul ce dossier reçoit la couleur : l'héritage est l'affaire du cœur.
+          if (found) Object.assign(found, draft, { tint: draft.color });
+          return id;
+        },
         'plugin:dialog|message': () => core.answer ?? 'Annuler',
         'plugin:window|is_maximized': () => false,
         'plugin:window|is_fullscreen': () => fullscreen,
@@ -285,8 +298,25 @@ export async function open(page: Page, core: FakeCore, path = ''): Promise<void>
         },
       };
       let fullscreen = false;
+      interface Item {
+        text?: string;
+        checked?: boolean;
+        items?: Item[];
+        handler?: { onmessage: (id: string) => void };
+      }
+      let menu: Item[] = [];
+      const items = (list: Item[]): Item[] =>
+        list.flatMap((item) => [item, ...items(item.items ?? [])]);
       Object.assign(window, {
         calls,
+        choose: (text: string) =>
+          items(menu)
+            .find((item) => item.text === text)
+            ?.handler?.onmessage(''),
+        checked: () =>
+          items(menu)
+            .filter((item) => item.checked)
+            .map((item) => item.text),
         /** Événement envoyé par le cœur à toute la fenêtre. */
         fire: (event: string, payload: unknown) =>
           events.get(event)?.forEach((id) => callbacks[id]({ event, id: 0, payload })),

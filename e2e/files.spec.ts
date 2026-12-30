@@ -13,6 +13,7 @@ const prod: FolderNode = {
   environment: 'production',
   ownEnvironment: 'production',
   color: null,
+  tint: null,
   icon: null,
   depth: 0,
   connectionCount: 2,

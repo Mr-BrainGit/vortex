@@ -4,14 +4,15 @@ import type { FolderDefaults } from '../../core/ipc/bindings/FolderDefaults';
 import type { FolderDraft } from '../../core/ipc/bindings/FolderDraft';
 import { CoreApi } from '../../core/ipc/core-api';
 import { LibraryStore } from '../../core/state/library.store';
-import { COLORS, ENVIRONMENTS, ICON_CHOICES } from '../../shared/look';
+import { ENVIRONMENTS, ICON_CHOICES } from '../../shared/look';
 import { Button } from '../../shared/ui/button';
+import { ColorPicker } from '../../shared/ui/color-picker';
 import { Select } from '../../shared/ui/select';
 import { Sheet } from '../../shared/ui/sheet';
 
 @Component({
   selector: 'app-folder-editor',
-  imports: [Button, Select, Sheet],
+  imports: [Button, ColorPicker, Select, Sheet],
   template: `
     <app-sheet
       [heading]="id() ? 'Modifier le dossier' : 'Nouveau dossier'"
@@ -58,11 +59,11 @@ import { Sheet } from '../../shared/ui/sheet';
           />
         </div>
         <div class="form-row">
-          <label for="folder-color">Couleur</label>
-          <app-select
-            fieldId="folder-color"
-            none="Celle de l’environnement"
-            [choices]="colors"
+          <span aria-hidden="true">Couleur</span>
+          <app-color-picker
+            name="folder-color"
+            none="Celle de l’environnement ou du dossier parent"
+            aria-label="Couleur"
             [value]="draft().color"
             (picked)="patch({ color: $event })"
           />
@@ -136,7 +137,6 @@ export class FolderEditor {
   readonly closed = output();
 
   protected readonly environments = ENVIRONMENTS;
-  protected readonly colors = COLORS;
   protected readonly icons = ICON_CHOICES;
   protected readonly busy = signal(false);
   protected readonly failure = signal<AppFailure | null>(null);

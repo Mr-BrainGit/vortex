@@ -30,6 +30,9 @@
   --color-danger: var(--danger);
   --color-dev: var(--dev);
   --color-personal: var(--personal);
+  --color-orange: var(--orange);
+  --color-blue: var(--blue);
+  --color-pink: var(--pink);
   --color-popover: var(--popover);
   --color-transparent: transparent;
   --radius-control: var(--r-control);
@@ -76,6 +79,11 @@
   --danger: #c42b1c;
   --dev: #0f6b7c;
   --personal: #7645ae;
+  --orange: #a34700;
+  --blue: #1c5fc7;
+  --pink: #a8246e;
+  /* Fond de l'onglet actif sur Mac, plus clair que la barre qui le porte. */
+  --tab: #ffffff;
   --popover: #fcfcfc;
   --edge: rgb(0 0 0 / 0.18);
   --shade: rgb(0 0 0 / 0.25);
@@ -102,6 +110,10 @@
   --danger: #ff99a4;
   --dev: #5cc3d6;
   --personal: #c9a6f0;
+  --orange: #ffa562;
+  --blue: #82b6ff;
+  --pink: #f78fd0;
+  --tab: #4b4b52;
   --popover: #2c2c2c;
   --edge: rgb(255 255 255 / 0.16);
   --shade: rgb(0 0 0 / 0.4);
@@ -228,6 +240,11 @@
 }
 
 @layer components {
+  /* Une icône de couleur est aussi remplie : elle se repère de loin. */
+  .tinted:not(.text-muted) {
+    fill: color-mix(in srgb, currentColor 28%, transparent);
+  }
+
   /* Groupe de réglages : une ligne par champ, le nom à gauche et la valeur à droite. */
   .form-title {
     margin: 0 0 6px;

@@ -12,6 +12,7 @@ const folder: FolderNode = {
   environment: 'production',
   ownEnvironment: 'production',
   color: null,
+  tint: null,
   icon: null,
   depth: 0,
   connectionCount: 3,
@@ -305,6 +306,7 @@ test('un espace de travail revient sans se connecter avant l’accord', async ({
           tabs: [
             {
               name: 'Paire',
+              color: null,
               layout: {
                 kind: 'split',
                 direction: 'row',

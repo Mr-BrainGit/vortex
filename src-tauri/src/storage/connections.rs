@@ -263,6 +263,16 @@ impl Database {
         })
     }
 
+    /// Sans couleur, une connexion reprend celle de son dossier.
+    pub fn set_color(&self, ids: &[String], color: Option<Color>) -> AppResult<()> {
+        self.for_each(ids, |tx, id| {
+            Ok(tx.execute(
+                "UPDATE connection SET color = ?2, updated_at = ?3 WHERE id = ?1 AND deleted_at IS NULL",
+                params![id, color, now()],
+            )?)
+        })
+    }
+
     pub fn delete_connections(&self, ids: &[String]) -> AppResult<()> {
         let mut guard = self.lock()?;
         let tx = guard.transaction()?;
@@ -612,6 +622,18 @@ mod tests {
         let copy = get(&db.lock().unwrap(), &copy).unwrap();
         assert!(!copy.favorite && copy.draft.name.ends_with(" (copie)"));
         assert_eq!(copy.draft.host, "h");
+    }
+
+    #[test]
+    fn une_couleur_se_donne_et_se_retire_a_plusieurs_connexions() {
+        let db = Database::in_memory().unwrap();
+        let ids: Vec<_> =
+            ["a", "b"].iter().map(|n| db.save_connection(None, sample(n, n)).unwrap()).collect();
+        for color in [Some(Color::Orange), None] {
+            db.set_color(&ids, color).unwrap();
+            assert!(connections(&db).iter().all(|item| item.draft.color == color));
+        }
+        assert!(db.set_color(&["absent".into()], None).is_err());
     }
 
     #[test]

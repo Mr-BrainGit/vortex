@@ -10,6 +10,8 @@ export type MenuEntry =
       readonly label: string;
       readonly keys?: string;
       readonly disabled?: boolean;
+      /** Choix en cours, marqué d'une coche. */
+      readonly checked?: boolean;
       readonly run: () => void;
     }
   | { readonly label: string; readonly items: readonly MenuEntry[] };
@@ -24,6 +26,7 @@ function toNative(entry: MenuEntry): NativeItem {
     enabled: !entry.disabled,
     accelerator: entry.keys,
     action: () => entry.run(),
+    ...(entry.checked !== undefined && { checked: entry.checked }),
   };
 }
 

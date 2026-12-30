@@ -359,11 +359,11 @@
             />
           </div>
           <div class="form-row">
-            <label for="color">Couleur</label>
-            <app-select
-              fieldId="color"
+            <span aria-hidden="true">Couleur</span>
+            <app-color-picker
+              name="color"
               none="Celle du dossier"
-              [choices]="colors"
+              aria-label="Couleur"
               [value]="connection.color"
               (picked)="patch({ color: $event })"
             />

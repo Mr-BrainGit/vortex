@@ -3,4 +3,4 @@
 /**
  * Couleurs du design system, lisibles dans les deux thèmes.
  */
-export type Color = "red" | "amber" | "green" | "teal" | "violet" | "grey";
+export type Color = "red" | "orange" | "amber" | "green" | "teal" | "blue" | "violet" | "pink" | "grey";

@@ -48,7 +48,12 @@
         } @else {
           <span class="w-4 shrink-0"></span>
         }
-        <svg [lucideIcon]="icon(row)" [size]="15" class="shrink-0" [class]="color(row)"></svg>
+        <svg
+          [lucideIcon]="icon(row)"
+          [size]="15"
+          class="tinted shrink-0"
+          [class]="color(row)"
+        ></svg>
         <span class="flex-1 truncate">{{ name(row) }}</span>
         @if (sessions.connectedServers().has(row.id)) {
           <span class="size-2 shrink-0 rounded-full bg-ok" role="img" aria-label="Connecté"></span>

@@ -6,6 +6,7 @@ import type { Answer } from './bindings/Answer';
 import type { AppBootstrap } from './bindings/AppBootstrap';
 import type { AppSettings } from './bindings/AppSettings';
 import type { ClipboardOffer } from './bindings/ClipboardOffer';
+import type { Color } from './bindings/Color';
 import type { ConnectionDraft } from './bindings/ConnectionDraft';
 import type { DashboardSummary } from './bindings/DashboardSummary';
 import type { DnsAnswer } from './bindings/DnsAnswer';
@@ -87,6 +88,11 @@ export class CoreApi {
 
   setFavorite(ids: readonly string[], favorite: boolean): Promise<void> {
     return this.call('connections_favorite', { ids, favorite });
+  }
+
+  /** Sans couleur, les connexions reprennent celle de leur dossier. */
+  setColor(ids: readonly string[], color: Color | null): Promise<void> {
+    return this.call('connections_color', { ids, color });
   }
 
   deleteConnections(ids: readonly string[]): Promise<void> {

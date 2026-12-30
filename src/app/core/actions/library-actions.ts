@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Notices } from '../errors/notices';
+import type { Color } from '../ipc/bindings/Color';
 import type { FolderNode } from '../ipc/bindings/FolderNode';
 import type { CoreApi } from '../ipc/core-api';
 import { hasFiles, hasTerminal } from '../sessions/protocols';
@@ -11,6 +12,7 @@ import { AppStore } from '../state/app.store';
 import { Editors } from '../state/editors';
 import { LibraryStore } from '../state/library.store';
 import { Native, type MenuEntry } from '../window/native';
+import { colorMenu } from './color-menu';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
@@ -103,6 +105,17 @@ export class LibraryActions {
     await this.attempt((api) => api.setFavorite(ids, favorite));
   }
 
+  async setColor(ids: readonly string[], color: Color | null): Promise<void> {
+    await this.attempt((api) => api.setColor(ids, color));
+  }
+
+  async setFolderColor(folder: FolderNode, color: Color | null): Promise<void> {
+    const { name, parentId, ownEnvironment: environment, icon, defaults } = folder;
+    await this.attempt((api) =>
+      api.saveFolder(folder.id, { name, parentId, environment, color, icon, defaults }),
+    );
+  }
+
   async moveConnections(ids: readonly string[], folderId: string | null): Promise<void> {
     await this.attempt((api) => api.moveConnections(ids, folderId));
   }
@@ -184,6 +197,7 @@ export class LibraryActions {
     const favorite = selected.every((item) => item.favorite);
     const mac = this.app.isMac();
     const beside = this.sessions.active();
+    const sameColor = selected.every((item) => item.color === first.color);
     this.popup(event, [
       {
         label: single ? 'Se connecter' : 'Se connecter…',
@@ -214,6 +228,11 @@ export class LibraryActions {
         run: () => void this.duplicate(first.id),
       },
       { label: 'Déplacer vers', items: this.destinations(ids) },
+      colorMenu(
+        first.folderId ? 'Celle du dossier' : 'Aucune',
+        sameColor ? first.color : undefined,
+        (color) => void this.setColor(ids, color),
+      ),
       {
         label: favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
         run: () => void this.setFavorite(ids, !favorite),
@@ -237,6 +256,7 @@ export class LibraryActions {
       { label: 'Nouveau sous-dossier…', run: () => this.createFolder(folder.id) },
       'separator',
       { label: 'Modifier…', keys: 'F2', run: () => this.editFolder(folder.id) },
+      colorMenu('Par défaut', folder.color, (color) => void this.setFolderColor(folder, color)),
       'separator',
       { label: 'Supprimer…', run: () => void this.deleteFolder(folder) },
     ]);

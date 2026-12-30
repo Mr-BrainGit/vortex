@@ -4,6 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Notices } from '../errors/notices';
 import { Transfers } from '../files/transfers';
+import type { Color } from '../ipc/bindings/Color';
 import type { Connection } from '../ipc/bindings/Connection';
 import type { SavedLayout } from '../ipc/bindings/SavedLayout';
 import type { SavedTab } from '../ipc/bindings/SavedTab';
@@ -43,6 +44,8 @@ export interface Tab {
   readonly id: string;
   /** Nom choisi. Sinon, celui du serveur. */
   readonly name: string | null;
+  /** Couleur choisie. Sinon, celle du serveur. */
+  readonly color: Color | null;
   readonly layout: Layout;
   readonly focused: string;
 }
@@ -198,6 +201,10 @@ export class Sessions {
     this.update(tabId, { name: name.trim().slice(0, 120) || null });
   }
 
+  paint(tabId: string, color: Color | null): void {
+    this.update(tabId, { color });
+  }
+
   resizePanes(tabId: string, path: string, ratio: number): void {
     const tab = this.tabs().find((item) => item.id === tabId);
     if (tab) this.update(tabId, { layout: resize(tab.layout, path, ratio) });
@@ -225,9 +232,9 @@ export class Sessions {
       const [first, second] = [save(layout.first), save(layout.second)];
       return first && second ? { ...layout, first, second } : (first ?? second);
     };
-    return this.tabs().flatMap(({ name, layout }) => {
+    return this.tabs().flatMap(({ name, color, layout }) => {
       const saved = save(layout);
-      return saved ? { name, layout: saved } : [];
+      return saved ? { name, color, layout: saved } : [];
     });
   }
 
@@ -247,7 +254,7 @@ export class Sessions {
     };
     for (const tab of tabs) {
       const layout = build(tab.layout);
-      if (layout) this.addTab(tab.name, layout);
+      if (layout) this.addTab(tab.name, layout, tab.color);
     }
     return created;
   }
@@ -289,8 +296,9 @@ export class Sessions {
     return added;
   }
 
-  private addTab(name: string | null, layout: Layout): void {
-    const tab: Tab = { id: crypto.randomUUID(), name, layout, focused: paneIds(layout)[0] };
+  private addTab(name: string | null, layout: Layout, color: Color | null = null): void {
+    const focused = paneIds(layout)[0];
+    const tab: Tab = { id: crypto.randomUUID(), name, color, layout, focused };
     this.tabs.update((tabs) => [...tabs, tab]);
     this.show(tab.id);
   }

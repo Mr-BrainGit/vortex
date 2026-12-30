@@ -1,11 +1,12 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { LucideCircleAlert, LucidePlus, LucideX } from '@lucide/angular';
 import { Actions } from '../core/actions/actions';
+import { colorMenu } from '../core/actions/color-menu';
 import { Notices } from '../core/errors/notices';
 import { Sessions, type Tab } from '../core/sessions/sessions';
 import { AppStore } from '../core/state/app.store';
 import { Native } from '../core/window/native';
-import { serverClass } from '../shared/look';
+import { colorClass, serverClass } from '../shared/look';
 
 /** Onglets des sessions : dans la barre de titre sous Windows et Linux, sous l'en-tête sur Mac. */
 @Component({
@@ -25,11 +26,11 @@ import { serverClass } from '../shared/look';
       @for (tab of sessions.tabs(); track tab.id) {
         @let shown = sessions.visible() && tab.id === sessions.active()?.id;
         <div
-          class="group relative flex min-w-9 items-center text-xs not-mac:max-w-56 not-mac:flex-[0_1_auto] not-mac:rounded-t-panel mac:flex-1 mac:rounded-control"
-          [class]="
-            shown ? 'not-mac:bg-surface mac:bg-selected mac:font-semibold' : 'hover:bg-hover'
-          "
+          class="tab group relative flex min-w-9 items-center text-xs not-mac:max-w-56 not-mac:flex-[0_1_auto] not-mac:rounded-t-panel mac:flex-1 mac:rounded-control"
+          [class]="shown ? 'shown font-semibold' : 'text-muted hover:bg-hover hover:text-ink'"
         >
+          <!-- Teinte de l'onglet, et trait sous (ou sur) celui qui est affiché. -->
+          <span class="tint" [class]="tint(tab)" aria-hidden="true"></span>
           @if (renaming() === tab.id) {
             <input
               #name
@@ -90,6 +91,42 @@ import { serverClass } from '../shared/look';
       <svg lucidePlus [size]="15"></svg>
     </button>
   `,
+  styles: `
+    .tint {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .tint.colored {
+      background: color-mix(in srgb, currentColor 5%, transparent);
+    }
+    .shown {
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .shown .tint.colored {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+    }
+    .shown .tint::after {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 3px;
+      background: currentColor;
+      content: '';
+    }
+    :host-context([data-platform='macos']) .shown {
+      background: var(--tab);
+      box-shadow:
+        0 0 0 0.5px var(--edge),
+        0 1px 3px rgb(0 0 0 / 0.2);
+    }
+    :host-context([data-platform='macos']) .shown .tint::after {
+      inset: auto 14px 0;
+      border-radius: 3px 3px 0 0;
+    }
+  `,
 })
 export class SessionTabs {
   protected readonly sessions = inject(Sessions);
@@ -109,7 +146,14 @@ export class SessionTabs {
     });
   }
 
+  /** Sans couleur, le trait de l'onglet affiché prend l'accent du système. */
+  protected tint(tab: Tab): string {
+    const color = this.color(tab);
+    return color === 'text-muted' && !tab.color ? 'text-accent-ink' : `colored ${color}`;
+  }
+
   protected color(tab: Tab): string {
+    if (tab.color) return colorClass(tab.color);
     const server = this.sessions.panes().get(tab.focused)?.server();
     return server ? serverClass(server.connection.color, server.folder) : 'text-muted';
   }
@@ -140,6 +184,7 @@ export class SessionTabs {
     this.native
       .contextMenu(event, [
         { label: 'Renommer', run: () => this.renaming.set(tab.id) },
+        colorMenu('Celle du serveur', tab.color, (color) => this.sessions.paint(tab.id, color)),
         'separator',
         { label: 'Fermer l’onglet', run: () => void this.sessions.closeTab(tab.id) },
       ])

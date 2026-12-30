@@ -31,6 +31,7 @@
     "allow-connection-duplicate",
     "allow-connections-move",
     "allow-connections-favorite",
+    "allow-connections-color",
     "allow-connections-delete",
     "allow-folder-save",
     "allow-folder-move",

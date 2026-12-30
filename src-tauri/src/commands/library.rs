@@ -2,7 +2,7 @@ use tauri::State;
 
 use crate::error::AppResult;
 use crate::state::AppState;
-use crate::storage::{ConnectionDraft, FolderContents, FolderDraft, Library};
+use crate::storage::{Color, ConnectionDraft, FolderContents, FolderDraft, Library};
 
 #[tauri::command(async)]
 pub fn library_get(state: State<'_, AppState>) -> AppResult<Library> {
@@ -36,6 +36,16 @@ pub fn connections_move(
 #[tauri::command(async)]
 pub fn connections_favorite(state: State<'_, AppState>, ids: Vec<String>, favorite: bool) -> AppResult<()> {
     state.database()?.set_favorite(&ids, favorite)
+}
+
+/// Sans couleur, les connexions reprennent celle de leur dossier.
+#[tauri::command(async)]
+pub fn connections_color(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    color: Option<Color>,
+) -> AppResult<()> {
+    state.database()?.set_color(&ids, color)
 }
 
 #[tauri::command(async)]
