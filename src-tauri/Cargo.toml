@@ -1,6 +1,6 @@
 [package]
 name = "vortex"
-version = "0.2.1"
+version = "0.2.2"
 description = "Connexions, terminaux et fichiers distants dans une seule application"
 license = "Apache-2.0"
 repository = "https://github.com/Mr-BrainGit/vortex"
