@@ -132,10 +132,9 @@ impl Screen {
                     Ok(0) | Err(_) => return End::Lost,
                     Ok(count) => count,
                 };
-                if !sink.output(buffer[..count].to_vec()) {
+                if !backlog.show(sink, buffer[..count].to_vec()).await {
                     return End::Exited(None);
                 }
-                backlog.sent(count).await;
             }
         };
         let send = async {

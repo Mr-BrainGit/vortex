@@ -65,8 +65,19 @@ impl Backlog {
         self.room.notify_one();
     }
 
-    pub async fn sent(&self, bytes: usize) {
-        if self.pending.fetch_add(bytes, Ordering::AcqRel) + bytes < HIGH_WATER {
+    /// Envoie à l'écran, puis attend s'il a trop de retard. `false` si plus personne n'écoute.
+    pub async fn show(&self, sink: &dyn Sink, bytes: Vec<u8>) -> bool {
+        // Compté avant l'envoi : un accord reçu plus tôt serait perdu, et la lecture l'attendrait sans fin.
+        self.pending.fetch_add(bytes.len(), Ordering::AcqRel);
+        if !sink.output(bytes) {
+            return false;
+        }
+        self.room().await;
+        true
+    }
+
+    async fn room(&self) {
+        if self.pending.load(Ordering::Acquire) < HIGH_WATER {
             return;
         }
         while self.pending.load(Ordering::Acquire) > LOW_WATER {
@@ -96,12 +107,7 @@ impl<'a> Display<'a> {
         if self.watcher.follow(&bytes, self.prompts) {
             self.sink.event(SessionEvent::PasswordPrompt { prompt: None });
         }
-        let length = bytes.len();
-        let listening = self.sink.output(bytes);
-        if listening {
-            self.backlog.sent(length).await;
-        }
-        listening
+        self.backlog.show(self.sink, bytes).await
     }
 
     /// Annonce la question que le serveur laisse en attente, s'il y en a une. Sinon, ne finit jamais.
@@ -388,10 +394,19 @@ mod unit {
 
     #[tokio::test]
     async fn la_lecture_attend_l_affichage() {
+        struct Slow;
+        impl Sink for Slow {
+            fn output(&self, _: Vec<u8>) -> bool {
+                true
+            }
+            fn event(&self, _: SessionEvent) -> bool {
+                true
+            }
+        }
         let backlog = Backlog::default();
-        backlog.sent(HIGH_WATER - 1).await;
+        backlog.show(&Slow, vec![0; HIGH_WATER - 1]).await;
         {
-            let blocked = backlog.sent(1);
+            let blocked = backlog.show(&Slow, vec![0]);
             tokio::pin!(blocked);
             let soon = std::time::Duration::from_millis(20);
             assert!(tokio::time::timeout(soon, &mut blocked).await.is_err());
@@ -400,5 +415,23 @@ mod unit {
         }
         backlog.acknowledge(usize::MAX);
         assert_eq!(backlog.pending.load(Ordering::Relaxed), 0);
+    }
+
+    #[tokio::test]
+    async fn un_affichage_immediat_ne_fige_pas_la_lecture() {
+        struct Fast(std::sync::Arc<Backlog>);
+        impl Sink for Fast {
+            fn output(&self, bytes: Vec<u8>) -> bool {
+                self.0.acknowledge(bytes.len());
+                true
+            }
+            fn event(&self, _: SessionEvent) -> bool {
+                true
+            }
+        }
+        let backlog = std::sync::Arc::new(Backlog::default());
+        let sink = Fast(backlog.clone());
+        let shown = backlog.show(&sink, vec![0; 2 * HIGH_WATER]);
+        assert!(tokio::time::timeout(std::time::Duration::from_secs(1), shown).await.unwrap());
     }
 }
