@@ -22,6 +22,7 @@ import { Sessions, type Pane } from '../../core/sessions/sessions';
 import { FullScreen } from '../../core/window/full-screen';
 import { PaneFrame } from '../../shared/session/pane-frame';
 import { ClipboardShare } from './clipboard-share';
+import { RawDecoder } from './raw-decoder';
 import { ScreenChannel } from './screen-channel';
 import { ScreenToolbar } from './screen-toolbar';
 import { ScreenViews } from './screen-view';
@@ -32,6 +33,8 @@ const HIDE_BELOW = 160;
 const BAR_DELAY = 4000;
 /** Laisse au serveur le temps de changer de taille. */
 const FIT_DELAY = 2000;
+/** Numéro que le protocole VNC donne aux images sans compression. */
+const RAW = 0;
 /** Écart ignoré, en points : les serveurs arrondissent. */
 const FIT_MARGIN = 8;
 
@@ -182,6 +185,7 @@ export class ScreenPane {
     // L'écran reste partagé : ouvrir Vortex ne chasse pas la personne déjà connectée.
     const rfb = new RFB(target, channel, { shared: true });
     this.rfb = rfb;
+    rfb._decoders[RAW] = new RawDecoder();
     rfb.background = 'black';
     this.watchSize(target);
     rfb.addEventListener('clipboard', ({ detail }) => view.copied.set(detail.text));

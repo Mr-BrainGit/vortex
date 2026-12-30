@@ -26,14 +26,16 @@ use zeroize::Zeroizing;
 
 use super::clipboard::{Note, TEXT};
 use super::keys::Keys;
-use super::viewer::Viewer;
+use super::viewer::{Gesture, Viewer};
 use super::{Framed, Screen, adjusted, fits};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::ssh::dialogue::{ClipboardState, SessionEvent, Sink};
-use crate::ssh::{Backlog, End, Input, Share};
+use crate::ssh::{End, Input, Pace, Share};
 
 /// La taille n'est demandée qu'une fois la fenêtre au repos.
 const SETTLE: Duration = Duration::from_millis(300);
+/// Temps passé à réunir ce qui est déjà arrivé, avant de montrer l'image et de lire le clavier.
+const GATHER: Duration = Duration::from_millis(8);
 const WRITE_LIMIT: Duration = Duration::from_secs(30);
 const REACTIVATION_LIMIT: Duration = Duration::from_secs(30);
 
@@ -58,6 +60,7 @@ struct Live<'a> {
     ours: bool,
     /// Le serveur a déjà demandé un texte.
     taken: bool,
+    pace: Pace,
     sink: &'a dyn Sink,
 }
 
@@ -85,7 +88,6 @@ impl Screen {
         self,
         mut commands: UnboundedReceiver<Vec<u8>>,
         mut input: Input,
-        backlog: &Backlog,
         sink: &dyn Sink,
     ) -> AppResult<End> {
         let Self { framed, result, mut notes, size, name, layout, _bastion, .. } = self;
@@ -118,6 +120,7 @@ impl Screen {
             refused: false,
             ours: false,
             taken: false,
+            pace: Pace::default(),
             sink,
         };
         live.viewer.default_cursor();
@@ -125,21 +128,15 @@ impl Screen {
         let mut resize = Some(Instant::now() + SETTLE);
         let halt = loop {
             if let Some(bytes) = live.viewer.update(&live.image) {
-                let length = bytes.len();
+                // Une seule image part à la fois : l'interface demande la suivante après l'avoir dessinée. Rien à
+                // attendre ici, sinon le clavier et la souris attendraient aussi.
                 if !sink.output(bytes) {
                     break Halt::End(End::Exited(None));
                 }
-                backlog.sent(length).await;
             }
             let step = tokio::select! {
                 frame = live.framed.read_pdu() => match frame {
-                    Ok((action, frame)) => {
-                        let received = live.framed.last_read_at();
-                        match live.stage.process(&mut live.image, action, &frame, received) {
-                            Ok(outputs) => live.follow(outputs, &factory).await,
-                            Err(error) => Err(broken(error.report())),
-                        }
-                    }
+                    Ok((action, frame)) => live.receive(action, &frame, &factory).await,
                     Err(_) => Err(Halt::End(End::Lost)),
                 },
                 bytes = commands.recv() => match bytes {
@@ -221,9 +218,34 @@ impl Live<'_> {
         Ok(())
     }
 
+    /// Traite ce message et ceux déjà arrivés : l'interface reçoit une image complète, et non ses morceaux.
+    async fn receive(&mut self, action: Action, frame: &[u8], factory: &ConnectionActivationFactory) -> Step {
+        let limit = Instant::now() + GATHER;
+        self.process(action, frame, factory).await?;
+        while Instant::now() < limit {
+            let next = tokio::select! {
+                biased;
+                frame = self.framed.read_pdu() => frame,
+                () = std::future::ready(()) => break,
+            };
+            let (action, frame) = next.map_err(|_| Halt::End(End::Lost))?;
+            self.process(action, &frame, factory).await?;
+        }
+        Ok(())
+    }
+
+    async fn process(&mut self, action: Action, frame: &[u8], factory: &ConnectionActivationFactory) -> Step {
+        let received = self.framed.last_read_at();
+        let outputs = self.stage.process(&mut self.image, action, frame, received);
+        self.follow(outputs.map_err(|error| broken(error.report()))?, factory).await
+    }
+
     async fn command(&mut self, bytes: &[u8]) -> Step {
         let mut events = Vec::new();
         for gesture in self.viewer.receive(bytes).map_err(Halt::Error)? {
+            if matches!(gesture, Gesture::Key { down: true, .. }) {
+                self.pace.asked();
+            }
             events.extend(self.keys.apply(&gesture));
         }
         self.send(&events).await
@@ -240,7 +262,10 @@ impl Live<'_> {
         for output in outputs {
             match output {
                 ActiveStageOutput::ResponseFrame(frame) => self.write(&frame).await?,
-                ActiveStageOutput::GraphicsUpdate(area) => self.viewer.changed(&area),
+                ActiveStageOutput::GraphicsUpdate(area) => {
+                    self.pace.answered();
+                    self.viewer.changed(&area);
+                }
                 ActiveStageOutput::PointerDefault => self.viewer.default_cursor(),
                 ActiveStageOutput::PointerHidden => self.viewer.hide_cursor(),
                 ActiveStageOutput::PointerBitmap(image) => self.viewer.cursor(image),

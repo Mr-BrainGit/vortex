@@ -2,7 +2,7 @@ dist
 node_modules
 src-tauri/target
 src-tauri/gen
-src-tauri/vendor/ironrdp-*
+src-tauri/vendor/*/
 src/app/core/ipc/bindings
 package-lock.json
 test-results

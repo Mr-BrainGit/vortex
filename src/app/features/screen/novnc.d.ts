@@ -7,6 +7,8 @@ declare module '@novnc/novnc' {
   }
   export default class RFB {
     constructor(target: HTMLElement, channel: object, options?: { shared?: boolean });
+    /** Propre à noVNC : à vérifier à chaque changement de version. */
+    readonly _decoders: Record<number, object>;
     viewOnly: boolean;
     scaleViewport: boolean;
     background: string;

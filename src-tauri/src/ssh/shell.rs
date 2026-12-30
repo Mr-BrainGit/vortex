@@ -13,6 +13,7 @@ use zeroize::Zeroizing;
 use super::colors::{DONE, Shell, at_prompt};
 use super::dialogue::{SessionEvent, Sink};
 use super::link::kind;
+use super::pace::Pace;
 use super::prompts::{Prompts, Watcher};
 use crate::error::{AppError, ErrorCode};
 use crate::storage::Encoding;
@@ -177,6 +178,7 @@ pub async fn run(
     if let Some(shell) = options.colors {
         (early, next) = color(&mut output, &writer, &mut input, early, shell, &mut display).await;
     }
+    let pace = &Pace::default();
     let write = async move {
         let mut encoder = charset.new_encoder();
         let mut watching = true;
@@ -186,7 +188,10 @@ pub async fn run(
         loop {
             tokio::select! {
                 keys = input.keys.recv() => match keys {
-                    Some(keys) => writer.data_bytes(encode(&mut encoder, &keys)).await?,
+                    Some(keys) => {
+                        pace.asked();
+                        writer.data_bytes(encode(&mut encoder, &keys)).await?;
+                    }
                     None => return Ok::<_, russh::Error>(()),
                 },
                 changed = input.size.changed(), if watching => {
@@ -200,7 +205,7 @@ pub async fn run(
             }
         }
     };
-    let read = read(output, early, next, display);
+    let read = read(output, early, next, display, pace);
     tokio::pin!(write, read);
     // La lecture décide de la fin : une écriture en échec annonce une coupure qu'elle verra aussi.
     tokio::select! {
@@ -296,6 +301,7 @@ async fn read(
     early: Vec<u8>,
     mut next: Option<ChannelMsg>,
     mut display: Display<'_>,
+    pace: &Pace,
 ) -> End {
     let mut status = None;
     let mut finished = false;
@@ -310,6 +316,7 @@ async fn read(
         };
         match message {
             Some(ChannelMsg::Data { data } | ChannelMsg::ExtendedData { data, .. }) => {
+                pace.answered();
                 batch.extend_from_slice(&data);
                 // Regroupe ce qui est déjà arrivé, sans attendre la suite.
                 while batch.len() < BATCH {

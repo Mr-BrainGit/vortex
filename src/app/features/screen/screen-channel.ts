@@ -63,7 +63,9 @@ export class ScreenChannel {
   }
 
   private give(bytes: Uint8Array): void {
-    // noVNC lit tout le tampon : une vue partielle donnerait des octets en trop.
-    this.onmessage?.({ data: bytes.slice().buffer });
+    // noVNC lit tout le tampon : une vue partielle donnerait des octets en trop. Une image arrive dans
+    // le sien, qu'il est inutile de copier.
+    const whole = bytes.byteLength === bytes.buffer.byteLength;
+    this.onmessage?.({ data: (whole ? bytes : bytes.slice()).buffer as ArrayBuffer });
   }
 }

@@ -78,6 +78,7 @@ tempfile = "3"
 [patch.crates-io]
 ironrdp-connector = { path = "vendor/ironrdp-connector" }
 ironrdp-pdu = { path = "vendor/ironrdp-pdu" }
+russh-sftp = { path = "vendor/russh-sftp" }
 
 [lints.rust]
 unsafe_code = "deny"

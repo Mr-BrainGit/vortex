@@ -103,8 +103,10 @@ impl Sftp {
     /// Sans chemin, le dossier personnel du compte.
     pub async fn list(&self, path: Option<&str>) -> AppResult<FolderListing> {
         let asked = path.map(remote_path).transpose()?.unwrap_or(".");
-        let path = self.sftp.canonicalize(asked).await.map_err(|error| self.error(&error, asked))?;
-        let entries = self.entries(&path).await?;
+        // Ensemble : chaque attente du serveur se voit quand il est loin.
+        let (path, entries) = tokio::join!(self.sftp.canonicalize(asked), self.entries(asked));
+        let path = path.map_err(|error| self.error(&error, asked))?;
+        let entries = entries?;
         let entries = stream::iter(entries)
             .map(|entry| self.resolved(&path, entry))
             .buffered(PIPELINE)

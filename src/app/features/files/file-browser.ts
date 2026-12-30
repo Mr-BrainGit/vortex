@@ -7,6 +7,9 @@ import type { CoreApi } from '../../core/ipc/core-api';
 import { Selection } from '../../shared/selection';
 import { sortEntries, type Sort, type SortKey } from './format';
 
+/** Dossiers gardés pour s'afficher sans attendre. */
+const KEPT = 50;
+
 /** Une liste de fichiers : ceux d'un serveur, ou de cet ordinateur. */
 export class FileBrowser {
   readonly id = crypto.randomUUID();
@@ -30,6 +33,8 @@ export class FileBrowser {
     this.rows().filter(({ name }) => this.selection.ids().has(name)),
   );
   private request = 0;
+  /** Dossiers déjà lus, du plus ancien au plus récent. */
+  private readonly visited = new Map<string, FolderListing>();
 
   constructor(
     private readonly api: CoreApi,
@@ -47,6 +52,7 @@ export class FileBrowser {
     this.machine.set(machine);
     this.showHidden.set(machine !== null);
     this.listing.set(null);
+    this.visited.clear();
     this.selection.clear();
     void this.open(null);
   }
@@ -54,17 +60,23 @@ export class FileBrowser {
   /** Sans chemin, le dossier de départ. `select` : élément à montrer ensuite. */
   async open(path: string | null, select: string | null = null): Promise<void> {
     const request = ++this.request;
+    const previous = this.listing();
+    const known = path === null || path === previous?.path ? undefined : this.visited.get(path);
     this.loading.set(true);
     this.failure.set(null);
+    // Un serveur lointain met du temps à répondre : le contenu déjà vu s'affiche, puis se met à jour.
+    if (known) this.show(known, select);
     try {
       const listing = await this.read(path);
       if (request !== this.request) return;
-      const same = listing.path === this.listing()?.path;
-      this.listing.set(listing);
-      if (select && this.rows().some(({ name }) => name === select)) this.selection.only(select);
-      else if (!same) this.selection.clear();
+      this.keep(listing);
+      this.show(listing, known ? null : select);
     } catch (cause) {
       if (request !== this.request) return;
+      if (known) {
+        this.visited.delete(known.path);
+        if (previous) this.show(previous, null);
+      }
       // Un dossier interdit ne fait pas perdre celui où l'on est.
       if (this.listing()) this.report(cause);
       else this.failure.set(AppFailure.from(cause));
@@ -96,6 +108,20 @@ export class FileBrowser {
 
   sortBy(key: SortKey): void {
     this.sort.update((sort) => ({ key, descending: sort.key === key && !sort.descending }));
+  }
+
+  private show(listing: FolderListing, select: string | null): void {
+    const same = listing.path === this.listing()?.path;
+    this.listing.set(listing);
+    if (select && this.rows().some(({ name }) => name === select)) this.selection.only(select);
+    else if (!same) this.selection.clear();
+  }
+
+  private keep(listing: FolderListing): void {
+    this.visited.delete(listing.path);
+    this.visited.set(listing.path, listing);
+    const [oldest] = this.visited.keys();
+    if (this.visited.size > KEPT) this.visited.delete(oldest);
   }
 
   private async read(path: string | null): Promise<FolderListing> {

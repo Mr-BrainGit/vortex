@@ -28,6 +28,7 @@ import { CommandHighlight } from './command-highlight';
 import { terminalTheme, tokenColor } from './themes';
 
 const [MIN_FONT, MAX_FONT, DEFAULT_FONT] = [9, 28, 13];
+const SCROLL_TIME = 90;
 const MATCHES = {
   matchBackground: '#7a5c00',
   activeMatchBackground: '#c47a00',
@@ -379,6 +380,10 @@ export class TerminalScreen implements TerminalView {
       fontFamily: settings.terminalFont ? `"${settings.terminalFont}", ${system}` : system,
       fontSize: settings.terminalFontSize,
       scrollback: settings.terminalScrollback,
+      // Un cran de molette fait glisser le texte au lieu de le faire sauter.
+      smoothScrollDuration: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : SCROLL_TIME,
       theme: terminalTheme(settings.terminalTheme),
       // Les palettes publiées gardent leurs couleurs exactes.
       minimumContrastRatio: settings.terminalTheme === 'vortex' ? 4.5 : 1,

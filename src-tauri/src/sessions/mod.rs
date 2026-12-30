@@ -230,7 +230,7 @@ impl Sessions {
             *record = context.database.session_started(connection_id).ok();
             entry.opened.store(true, Ordering::Relaxed);
             let end = match screen {
-                Shown::Rdp(screen) => screen.run(commands, input, &entry.backlog, &*sink).await?,
+                Shown::Rdp(screen) => screen.run(commands, input, &*sink).await?,
                 Shown::Vnc(screen) => screen.run(commands, &entry.backlog, &*sink).await?,
             };
             if matches!(end, End::Lost) {
